@@ -51,6 +51,11 @@ test("renders a folder index by created date", () => {
 			"",
 			GENERATED_NOTICE,
 			"",
+			"## Recently edited",
+			"",
+			"- 22nd Oct, 2026 - Thu · [[work/client/Kickoff|Kickoff]] *(work/client)*",
+			"- 21st Oct, 2026 - Wed · [[work/Running notes|Running notes]] *(work)*",
+			"",
 			"## Folders",
 			"",
 			"- [[work/client/index|client]] · 1 note",
@@ -83,7 +88,52 @@ test("root index shows recently edited notes across folders", () => {
 });
 
 test("empty folders say so", () => {
-	assert.match(renderIndex({ path: "study", name: "study", folders: [], notes: [] }, opts), /\*No notes yet\.\*/);
+	const text = renderIndex({ path: "study", name: "study", folders: [], notes: [] }, opts);
+	assert.match(text, /\*No notes yet\.\*/);
+	assert.doesNotMatch(text, /## Recently edited/);
+});
+
+test("each index limits recent edits to its own subtree", () => {
+	const leaf: FolderNode = {
+		path: "work/client/project",
+		name: "project",
+		folders: [],
+		notes: [note("work/client/project", "Review", "2026-10-01", "2026-10-23")],
+	};
+	const client: FolderNode = { ...work.folders[0], folders: [leaf] };
+	const branch: FolderNode = { ...work, folders: [client] };
+	const root: FolderNode = {
+		path: "",
+		name: "Vault",
+		folders: [branch, {
+			path: "study", name: "study", folders: [],
+			notes: [note("study", "Research", "2026-10-01", "2026-10-25")],
+		}],
+		notes: [note("", "Loose", "2026-10-01", "2026-10-24")],
+	};
+	const recentLinks = (node: FolderNode) => {
+		const text = renderIndex(node, opts);
+		const recent = text.split("## Recently edited\n\n")[1]?.split("\n\n")[0] ?? "";
+		return [...recent.matchAll(/\[\[([^|]+)\|/g)].map((match) => match[1]);
+	};
+	assert.deepEqual(recentLinks(root), ["study/Research", "Loose"]);
+	assert.deepEqual(recentLinks(branch), ["work/client/project/Review", "work/client/Kickoff"]);
+	assert.deepEqual(recentLinks(client), ["work/client/project/Review", "work/client/Kickoff"]);
+	assert.deepEqual(recentLinks(leaf), ["work/client/project/Review"]);
+	assert.deepEqual(recentLinks({ ...branch, notes: [] }), ["work/client/project/Review", "work/client/Kickoff"]);
+});
+
+test("folder recent edits sort by full modified time and respect a zero limit", () => {
+	const folder: FolderNode = {
+		path: "work", name: "work", folders: [],
+		notes: [
+			note("work", "Earlier", "2026-10-22", "2026-10-23T08:00"),
+			note("work", "Later", "2026-10-01", "2026-10-23T16:00"),
+		],
+	};
+	const text = renderIndex(folder, opts);
+	assert.ok(text.indexOf("[[work/Later|Later]]") < text.indexOf("[[work/Earlier|Earlier]]"));
+	assert.doesNotMatch(renderIndex(folder, { ...opts, recentCount: 0 }), /## Recently edited/);
 });
 
 test("index dates use English ordinals and calendar weekdays for dates and timestamps", () => {

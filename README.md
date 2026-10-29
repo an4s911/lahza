@@ -11,7 +11,7 @@ It works on desktop and mobile. The AI features need an [OpenRouter](https://ope
 - **Created and modified dates.** New notes get `created` and `modified` date & time properties (local time, `YYYY-MM-DDTHH:mm`). When you leave a note whose text changed, `modified` is set to now. They're properties rather than file times because git resets file times on every clone and pull.
 - **Automatic title and description.** When you leave a note, the plugin asks the model for a short title and a one-line description. The description goes into the note's `description` property and an Untitled note is renamed to the title. Names you chose yourself are never changed, and the model never edits your text. It only asks again when the note changed a lot.
 - **File inbox.** "File inbox notes" goes through the inbox one note at a time. The model sees the note, your folder list and a few recent notes per folder, and suggests up to three folders (or a new one). Nothing moves until you pick.
-- **Folder indexes.** Every folder gets a generated `index.md`: subfolders first, then notes by created date, newest first, with their descriptions. The root index also lists the most recently edited notes from everywhere. No AI involved; they update as you work.
+- **Folder indexes.** Every folder gets a generated `index.md`: its 10 most recently edited notes (including nested subfolders), then subfolders, then notes by created date, newest first, with their descriptions. The root index covers the whole vault. No AI involved; they update as you work.
 - **Math in notes.** Variables, live results and answers after `=`, in the spirit of Apple's Math Notes. See [Math](#math).
 - **Vim escape.** Maps `jk` / `kj` (configurable) to `<Esc>` in Obsidian's vim mode.
 

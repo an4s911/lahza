@@ -75,11 +75,9 @@ export function renderIndex(node: FolderNode, options: RenderOptions): string {
 	const isRoot = node.path === "";
 	const lines = [`# ${isRoot ? options.rootTitle : node.name}`, "", GENERATED_NOTICE, ""];
 
-	if (isRoot) {
-		const recent = sortNotes(allNotes(node), "modified").slice(0, options.recentCount);
-		if (recent.length) {
-			lines.push("## Recently edited", "", ...recent.map((n) => noteLine(n, "modified", true)), "");
-		}
+	const recent = sortNotes(allNotes(node), "modified").slice(0, options.recentCount);
+	if (recent.length) {
+		lines.push("## Recently edited", "", ...recent.map((n) => noteLine(n, "modified", true)), "");
 	}
 
 	const folders = [...node.folders].sort((a, b) => a.name.localeCompare(b.name));
