@@ -49,14 +49,13 @@ function escapeLabel(text: string): string {
 
 function formatIndexDate(value: string): string {
 	const calendarDate = value.slice(0, 10);
-	// Use UTC throughout so the stored calendar date keeps its weekday in every timezone.
+	// Use UTC throughout so the stored calendar date stays the same in every timezone.
 	const date = new Date(`${calendarDate}T00:00:00Z`);
 	if (Number.isNaN(date.getTime())) return calendarDate;
 	const day = date.getUTCDate();
 	const suffix = day >= 11 && day <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[day % 10] ?? "th");
 	const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][date.getUTCMonth()];
-	const weekday = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][date.getUTCDay()];
-	return `${day}${suffix} ${month}, ${date.getUTCFullYear()} - ${weekday}`;
+	return `${day}${suffix} ${month}, ${date.getUTCFullYear()}`;
 }
 
 function noteLine(note: NoteEntry, key: DateKey, showFolder: boolean): string {

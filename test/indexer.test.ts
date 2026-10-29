@@ -53,8 +53,8 @@ test("renders a folder index by created date", () => {
 			"",
 			"## Recently edited",
 			"",
-			"- 22nd Oct, 2026 - Thu · [[work/client/Kickoff|Kickoff]] *(work/client)*",
-			"- 21st Oct, 2026 - Wed · [[work/Running notes|Running notes]] *(work)*",
+			"- 22nd Oct, 2026 · [[work/client/Kickoff|Kickoff]] *(work/client)*",
+			"- 21st Oct, 2026 · [[work/Running notes|Running notes]] *(work)*",
 			"",
 			"## Folders",
 			"",
@@ -62,9 +62,9 @@ test("renders a folder index by created date", () => {
 			"",
 			"## Notes",
 			"",
-			"- 20th Oct, 2026 - Tue · [[work/Pricing call|Pricing call]] — Pricing options for the pilot.",
-			"- 10th Oct, 2026 - Sat · [[work/Running notes|Running notes]]",
-			"- 2nd Oct, 2026 - Fri · [[work/Planning|Planning]] — Quarter planning.",
+			"- 20th Oct, 2026 · [[work/Pricing call|Pricing call]] — Pricing options for the pilot.",
+			"- 10th Oct, 2026 · [[work/Running notes|Running notes]]",
+			"- 2nd Oct, 2026 · [[work/Planning|Planning]] — Quarter planning.",
 			"",
 		].join("\n"),
 	);
@@ -81,10 +81,10 @@ test("root index shows recently edited notes across folders", () => {
 	assert.match(text, /^# Vault\n/);
 	assert.match(
 		text,
-		/## Recently edited\n\n- 22nd Oct, 2026 - Thu · \[\[work\/client\/Kickoff\|Kickoff\]\] \*\(work\/client\)\*\n- 21st Oct, 2026 - Wed · \[\[work\/Running notes\|Running notes\]\] \*\(work\)\*\n\n/,
+		/## Recently edited\n\n- 22nd Oct, 2026 · \[\[work\/client\/Kickoff\|Kickoff\]\] \*\(work\/client\)\*\n- 21st Oct, 2026 · \[\[work\/Running notes\|Running notes\]\] \*\(work\)\*\n\n/,
 	);
 	assert.match(text, /- \[\[work\/index\|work\]\] · 4 notes/);
-	assert.match(text, /## Notes\n\n- 1st Sep, 2026 - Tue · \[\[Loose\|Loose\]\]\n/);
+	assert.match(text, /## Notes\n\n- 1st Sep, 2026 · \[\[Loose\|Loose\]\]\n/);
 });
 
 test("empty folders say so", () => {
@@ -136,21 +136,21 @@ test("folder recent edits sort by full modified time and respect a zero limit", 
 	assert.doesNotMatch(renderIndex(folder, { ...opts, recentCount: 0 }), /## Recently edited/);
 });
 
-test("index dates use English ordinals and calendar weekdays for dates and timestamps", () => {
+test("index dates use English ordinals without weekdays for dates and timestamps", () => {
 	const cases = [
-		["2026-10-01", "1st Oct, 2026 - Thu"],
-		["2026-10-02", "2nd Oct, 2026 - Fri"],
-		["2026-10-03", "3rd Oct, 2026 - Sat"],
-		["2026-10-04", "4th Oct, 2026 - Sun"],
-		["2026-10-11", "11th Oct, 2026 - Sun"],
-		["2026-10-12", "12th Oct, 2026 - Mon"],
-		["2026-10-13", "13th Oct, 2026 - Tue"],
-		["2026-10-21", "21st Oct, 2026 - Wed"],
-		["2026-10-22", "22nd Oct, 2026 - Thu"],
-		["2026-10-23", "23rd Oct, 2026 - Fri"],
-		["2026-10-31", "31st Oct, 2026 - Sat"],
-		["2021-11-02", "2nd Nov, 2021 - Tue"],
-		["2024-02-29", "29th Feb, 2024 - Thu"],
+		["2026-10-01", "1st Oct, 2026"],
+		["2026-10-02", "2nd Oct, 2026"],
+		["2026-10-03", "3rd Oct, 2026"],
+		["2026-10-04", "4th Oct, 2026"],
+		["2026-10-11", "11th Oct, 2026"],
+		["2026-10-12", "12th Oct, 2026"],
+		["2026-10-13", "13th Oct, 2026"],
+		["2026-10-21", "21st Oct, 2026"],
+		["2026-10-22", "22nd Oct, 2026"],
+		["2026-10-23", "23rd Oct, 2026"],
+		["2026-10-31", "31st Oct, 2026"],
+		["2021-11-02", "2nd Nov, 2021"],
+		["2024-02-29", "29th Feb, 2024"],
 	];
 	for (const [date, expected] of cases) {
 		for (const value of [date, `${date}T00:01`, `${date}T23:59`]) {
