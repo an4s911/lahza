@@ -12,7 +12,7 @@ import {
 	TFolder,
 	setIcon,
 } from "obsidian";
-import { calcExtension, completeVariable } from "./calcEditor.ts";
+import { calcExtension, closeVariableList, completeVariable } from "./calcEditor.ts";
 import { describeDecision, stripFrontmatter } from "./content.ts";
 import { CREATED, MODIFIED, newNoteContent, noteDates } from "./dates.ts";
 import { type FolderNode, type NoteEntry, renderIndex, sortNotes } from "./indexer.ts";
@@ -59,7 +59,7 @@ export default class LahzaPlugin extends Plugin {
 	private vimMapped: string[] = [];
 	/** Editor extensions for math; emptied when math is off. */
 	private mathExtensions: Extension[] = [];
-	/** Ctrl+N / Ctrl+P handlers added to each markdown view's keys. */
+	/** Ctrl+N / Ctrl+P / Ctrl+E handlers added to each markdown view's keys. */
 	private completionKeys = new Map<Scope, KeymapEventHandler[]>();
 
 	async onload(): Promise<void> {
@@ -241,10 +241,11 @@ export default class LahzaPlugin extends Plugin {
 
 	/**
 	 * Obsidian checks hotkeys before the editor sees a key, so a hotkey on
-	 * Ctrl+N (such as a new note command) would win over completing in vim's
-	 * insert mode. The view's own keys are checked first, so Ctrl+N / Ctrl+P go
-	 * there: completion takes them when it applies, otherwise they pass on to
-	 * the hotkeys as before.
+	 * Ctrl+N (such as a new note command) or Ctrl+E (reading view, by default)
+	 * would win over completion. The view's own keys are checked first, so
+	 * Ctrl+N / Ctrl+P / Ctrl+E go there: completion takes them when it applies
+	 * (Ctrl+E only while the list is open), otherwise they pass on to the
+	 * hotkeys as before.
 	 */
 	private addCompletionKeys(): void {
 		const open = new Set<Scope>();
@@ -254,10 +255,11 @@ export default class LahzaPlugin extends Plugin {
 			const scope = view.scope ?? (view.scope = new Scope(this.app.scope));
 			open.add(scope);
 			if (this.completionKeys.has(scope)) continue;
-			const handlers = (["n", "p"] as const).map((key) =>
+			const run = { n: (cm: EditorView) => completeVariable(cm, true), p: (cm: EditorView) => completeVariable(cm, false), e: closeVariableList };
+			const handlers = (["n", "p", "e"] as const).map((key) =>
 				scope.register(["Ctrl"], key, (evt, ctx) => {
 					const cm = (view.editor as unknown as { cm?: EditorView }).cm;
-					if (this.settings.mathResults !== "off" && cm?.hasFocus && completeVariable(cm, key === "n")) return false;
+					if (this.settings.mathResults !== "off" && cm?.hasFocus && run[key](cm)) return false;
 					// Not ours: let the parent keys (and the hotkeys) have it.
 					const parent = (scope as unknown as { parent?: Scope }).parent ?? this.app.scope;
 					return (parent as unknown as { handleKey(evt: KeyboardEvent, ctx: unknown): unknown }).handleKey(evt, ctx);

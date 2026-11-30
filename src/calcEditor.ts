@@ -242,13 +242,18 @@ export function completeVariable(view: EditorView, forward: boolean): boolean {
 	return true;
 }
 
+/** Ctrl+E, as in vim: closes the open list without putting anything in. False when no list is open. */
+export function closeVariableList(view: EditorView): boolean {
+	return completionStatus(view.state) === "active" && closeCompletion(view);
+}
+
 const completionKeys = keymap.of([
 	{ key: "Ctrl-Space", run: startCompletion },
 	{ key: "Ctrl-n", run: (view) => completeVariable(view, true) },
 	{ key: "Ctrl-p", run: (view) => completeVariable(view, false) },
 	{ key: "Tab", run: acceptCompletion },
 	{ key: "Ctrl-y", run: acceptCompletion },
-	{ key: "Ctrl-e", run: (view) => completionStatus(view.state) === "active" && closeCompletion(view) },
+	{ key: "Ctrl-e", run: closeVariableList },
 ]);
 
 export function calcExtension(options: CalcOptions): Extension {
