@@ -34,3 +34,39 @@ body .cm-tooltip.lahza-calc-tooltip-box {
 	line-height: var(--line-height-tight);
 	max-width: 22em;
 }
+
+/* Variable name completion (Ctrl+Space, Ctrl+N / Ctrl+P). CodeMirror's default is a light box. */
+body .markdown-source-view .cm-tooltip.cm-tooltip-autocomplete {
+	background-color: var(--background-secondary);
+	color: var(--text-normal);
+	border: 1px solid var(--background-modifier-border-hover);
+	border-radius: var(--radius-s);
+	box-shadow: var(--shadow-s);
+	padding: var(--size-2-1);
+}
+
+body .markdown-source-view .cm-tooltip-autocomplete > ul {
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-small);
+	max-height: 12em;
+}
+
+body .markdown-source-view .cm-tooltip-autocomplete > ul > li {
+	padding: var(--size-2-1) var(--size-4-2);
+	border-radius: var(--radius-s);
+}
+
+body .markdown-source-view .cm-tooltip-autocomplete > ul > li[aria-selected] {
+	background-color: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+
+body .markdown-source-view .cm-tooltip-autocomplete .cm-completionIcon {
+	display: none;
+}
+
+body .markdown-source-view .cm-tooltip-autocomplete .cm-completionDetail {
+	color: var(--text-muted);
+	font-style: normal;
+	margin-left: var(--size-4-2);
+}

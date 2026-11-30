@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { analyzeNote, type Edit } from "../src/calcNote.ts";
+import { analyzeNote, type Edit, variablesBefore } from "../src/calcNote.ts";
 
 function apply(text: string, edits: Edit[]): string {
 	return [...edits].sort((a, b) => b.from - a.from).reduce((t, e) => t.slice(0, e.from) + e.insert + t.slice(e.to), text);
@@ -141,7 +141,7 @@ test("prose, code and properties are left alone", () => {
 		"",
 	].join("\n");
 	const calc = analyzeNote(text);
-	assert.deepEqual(calc, { vars: [], results: [], queries: [], errors: [], edits: [] });
+	assert.deepEqual(calc, { vars: [], defs: [], results: [], queries: [], errors: [], edits: [] });
 });
 
 test("reserved names, and strict percent", () => {
@@ -154,4 +154,20 @@ test("reserved names, and strict percent", () => {
 test("a variable can be built up from itself", () => {
 	const text = "saving = 100\nsaving = saving + 50\nsaving =\n";
 	assert.equal(analyzeNote(text).queries[0].insert, " 150");
+});
+
+test("variablesBefore lists names set above, latest first with current values", () => {
+	const text = "rent = 1200\nfood = 450\nrent = rent + 100\nnote = hello\nlater = 5\n";
+	const calc = analyzeNote(text);
+	const pos = text.indexOf("later");
+	assert.deepEqual(variablesBefore(calc, pos), [
+		{ name: "rent", value: 1300 },
+		{ name: "food", value: 450 },
+	]);
+});
+
+test("variablesBefore includes names with errors, without a value", () => {
+	const text = "bad = 1 / 0\nok = 2\n";
+	const calc = analyzeNote(text);
+	assert.deepEqual(variablesBefore(calc, text.length), [{ name: "ok", value: 2 }, { name: "bad", value: undefined }]);
 });

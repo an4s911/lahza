@@ -1,6 +1,18 @@
 import type { Extension } from "@codemirror/state";
-import { MarkdownView, Notice, Platform, Plugin, TAbstractFile, TFile, TFolder, setIcon } from "obsidian";
-import { calcExtension } from "./calcEditor.ts";
+import type { EditorView } from "@codemirror/view";
+import {
+	type KeymapEventHandler,
+	MarkdownView,
+	Notice,
+	Platform,
+	Plugin,
+	Scope,
+	TAbstractFile,
+	TFile,
+	TFolder,
+	setIcon,
+} from "obsidian";
+import { calcExtension, completeVariable } from "./calcEditor.ts";
 import { describeDecision, stripFrontmatter } from "./content.ts";
 import { CREATED, MODIFIED, newNoteContent, noteDates } from "./dates.ts";
 import { type FolderNode, type NoteEntry, renderIndex, sortNotes } from "./indexer.ts";
@@ -47,12 +59,16 @@ export default class LahzaPlugin extends Plugin {
 	private vimMapped: string[] = [];
 	/** Editor extensions for math; emptied when math is off. */
 	private mathExtensions: Extension[] = [];
+	/** Ctrl+N / Ctrl+P handlers added to each markdown view's keys. */
+	private completionKeys = new Map<Scope, KeymapEventHandler[]>();
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
 		this.addSettingTab(new LahzaSettingTab(this.app, this));
 		this.registerEditorExtension(this.mathExtensions);
 		this.applyMathResults();
+		this.registerEvent(this.app.workspace.on("layout-change", () => this.addCompletionKeys()));
+		this.register(() => this.removeCompletionKeys());
 
 		this.addCommand({
 			id: "new-note-here",
@@ -116,6 +132,7 @@ export default class LahzaPlugin extends Plugin {
 
 		this.app.workspace.onLayoutReady(() => {
 			this.applyVimEscape();
+			this.addCompletionKeys();
 			const active = this.app.workspace.getActiveFile();
 			this.currentPath = active?.path ?? null;
 			if (active) void this.rememberBody(active);
@@ -220,6 +237,41 @@ export default class LahzaPlugin extends Plugin {
 			);
 		}
 		this.app.workspace.updateOptions();
+	}
+
+	/**
+	 * Obsidian checks hotkeys before the editor sees a key, so a hotkey on
+	 * Ctrl+N (such as a new note command) would win over completing in vim's
+	 * insert mode. The view's own keys are checked first, so Ctrl+N / Ctrl+P go
+	 * there: completion takes them when it applies, otherwise they pass on to
+	 * the hotkeys as before.
+	 */
+	private addCompletionKeys(): void {
+		const open = new Set<Scope>();
+		for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
+			const view = leaf.view;
+			if (!(view instanceof MarkdownView)) continue;
+			const scope = view.scope ?? (view.scope = new Scope(this.app.scope));
+			open.add(scope);
+			if (this.completionKeys.has(scope)) continue;
+			const handlers = (["n", "p"] as const).map((key) =>
+				scope.register(["Ctrl"], key, (evt, ctx) => {
+					const cm = (view.editor as unknown as { cm?: EditorView }).cm;
+					if (this.settings.mathResults !== "off" && cm?.hasFocus && completeVariable(cm, key === "n")) return false;
+					// Not ours: let the parent keys (and the hotkeys) have it.
+					const parent = (scope as unknown as { parent?: Scope }).parent ?? this.app.scope;
+					return (parent as unknown as { handleKey(evt: KeyboardEvent, ctx: unknown): unknown }).handleKey(evt, ctx);
+				}),
+			);
+			this.completionKeys.set(scope, handlers);
+		}
+		// Forget views that were closed.
+		for (const scope of this.completionKeys.keys()) if (!open.has(scope)) this.completionKeys.delete(scope);
+	}
+
+	private removeCompletionKeys(): void {
+		for (const [scope, handlers] of this.completionKeys) for (const h of handlers) scope.unregister(h);
+		this.completionKeys.clear();
 	}
 
 	// ---- Creating notes --------------------------------------------------

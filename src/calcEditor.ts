@@ -1,7 +1,20 @@
 // In-note math in the editor: colors variables and results, shows the answer
 // after a trailing "=" (Enter or Tab inserts it), keeps results current as
-// variables change, and shows values and errors in tooltips.
+// variables change, shows values and errors in tooltips, and completes
+// variable names (Ctrl+Space, or Ctrl+N / Ctrl+P in vim's insert mode).
 
+import {
+	acceptCompletion,
+	autocompletion,
+	type Completion,
+	type CompletionContext,
+	type CompletionResult,
+	closeCompletion,
+	completionStatus,
+	insertCompletionText,
+	moveCompletionSelection,
+	startCompletion,
+} from "@codemirror/autocomplete";
 import { Annotation, EditorState, type Extension, Prec, type Range, StateField } from "@codemirror/state";
 import {
 	Decoration,
@@ -14,7 +27,7 @@ import {
 	WidgetType,
 } from "@codemirror/view";
 import { formatNumber, type Span } from "./calc.ts";
-import { analyzeNote, type NoteCalc } from "./calcNote.ts";
+import { analyzeNote, type NoteCalc, variablesBefore } from "./calcNote.ts";
 
 export interface CalcOptions {
 	/** Insert answers as soon as "=" is typed, instead of suggesting them. */
@@ -172,6 +185,72 @@ const cursorTooltip = showTooltip.compute([calcField, "selection"], (state): Too
 	return { pos: found.span.from, above: true, create: () => tooltipView(found.lines) };
 });
 
+// ---- Completing variable names ------------------------------------------
+
+const WORD_BEFORE = /[A-Za-z_][A-Za-z0-9_]*$/;
+
+/** The partly typed name before the cursor and the variables that could finish it. */
+function variableChoices(state: EditorState, pos: number): { from: number; options: Completion[] } {
+	const line = state.doc.lineAt(pos);
+	const word = WORD_BEFORE.exec(line.text.slice(0, pos - line.from));
+	const from = word ? pos - word[0].length : pos;
+	// A digit right before the word (as in "2x") means it isn't a name.
+	if (from > line.from && /[0-9]/.test(line.text[from - line.from - 1])) return { from, options: [] };
+	const typed = word ? word[0] : "";
+	const options = variablesBefore(state.field(calcField), line.from)
+		.filter((v) => v.name.startsWith(typed) && v.name !== typed)
+		.map((v, i) => ({
+			label: v.name,
+			detail: v.value === undefined ? "no value" : `= ${formatNumber(v.value)}`,
+			type: "variable",
+			// Keep the most recently set first.
+			boost: Math.max(-99, -i),
+		}));
+	return { from, options };
+}
+
+/** Only answers when asked (Ctrl+Space, Ctrl+N, Ctrl+P), never while just typing. */
+function variableSource(context: CompletionContext): CompletionResult | null {
+	if (!context.explicit) return null;
+	const { from, options } = variableChoices(context.state, context.pos);
+	if (!options.length) return null;
+	return { from, options, validFor: /^[A-Za-z0-9_]*$/ };
+}
+
+/** Whether Obsidian's vim mode is on and in insert mode. */
+export function vimInsertMode(view: EditorView): boolean | null {
+	const vim = (view as unknown as { cm?: { state?: { vim?: { insertMode?: boolean } } } }).cm?.state?.vim;
+	return vim ? !!vim.insertMode : null;
+}
+
+/**
+ * Ctrl+N / Ctrl+P, as in vim: moves through the open list, or opens it. A
+ * single match is put in right away. Returns false when the key isn't for us
+ * (vim's normal mode, or no vim and no open list).
+ */
+export function completeVariable(view: EditorView, forward: boolean): boolean {
+	if (completionStatus(view.state) === "active") return moveCompletionSelection(forward)(view);
+	if (vimInsertMode(view) !== true) return false;
+	const sel = view.state.selection.main;
+	if (!sel.empty) return true;
+	const { from, options } = variableChoices(view.state, sel.head);
+	if (options.length === 1 && from < sel.head) {
+		view.dispatch({ ...insertCompletionText(view.state, options[0].label, from, sel.head), userEvent: "input.complete" });
+		return true;
+	}
+	if (options.length) startCompletion(view);
+	return true;
+}
+
+const completionKeys = keymap.of([
+	{ key: "Ctrl-Space", run: startCompletion },
+	{ key: "Ctrl-n", run: (view) => completeVariable(view, true) },
+	{ key: "Ctrl-p", run: (view) => completeVariable(view, false) },
+	{ key: "Tab", run: acceptCompletion },
+	{ key: "Ctrl-y", run: acceptCompletion },
+	{ key: "Ctrl-e", run: (view) => completionStatus(view.state) === "active" && closeCompletion(view) },
+]);
+
 export function calcExtension(options: CalcOptions): Extension {
 	return [
 		calcField,
@@ -185,5 +264,8 @@ export function calcExtension(options: CalcOptions): Extension {
 			]),
 		),
 		options.cursorTooltips ? cursorTooltip : hover,
+		EditorState.languageData.of(() => [{ autocomplete: variableSource }]),
+		autocompletion(),
+		Prec.highest(completionKeys),
 	];
 }

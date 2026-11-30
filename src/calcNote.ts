@@ -41,6 +41,8 @@ export interface Edit {
 
 export interface NoteCalc {
 	vars: VarMark[];
+	/** Where each variable is set, top to bottom (a name can be set more than once). */
+	defs: VarMark[];
 	results: Span[];
 	queries: Query[];
 	errors: Message[];
@@ -63,7 +65,7 @@ interface Segment {
 }
 
 export function analyzeNote(text: string): NoteCalc {
-	const out: NoteCalc = { vars: [], results: [], queries: [], errors: [], edits: [] };
+	const out: NoteCalc = { vars: [], defs: [], results: [], queries: [], errors: [], edits: [] };
 	const lines = mathLines(text);
 	const declaredAt = new Map<string, number>();
 	lines.forEach((segments, i) => {
@@ -202,11 +204,13 @@ function declare(name: string, nameSeg: Segment, exprSeg: Segment, ctx: Context)
 		env.delete(name);
 		broken.add(name);
 		out.vars.push({ ...span, name });
+		out.defs.push({ ...span, name });
 		return null;
 	}
 	env.set(name, value);
 	broken.delete(name);
 	out.vars.push({ ...span, name, value });
+	out.defs.push({ ...span, name, value });
 	return value;
 }
 
@@ -277,4 +281,24 @@ function answer(value: number, last: Segment, result: RegExpExecArray | null, ou
 	const to = from + result[2].length;
 	out.results.push({ from, to });
 	if (result[2] !== text) out.edits.push({ from, to, insert: text });
+}
+
+export interface VariableChoice {
+	name: string;
+	/** Its value at that point, if it has one. */
+	value?: number;
+}
+
+/**
+ * Variables set above `pos`, for completing a name typed there: the most
+ * recently set first, each with its latest value.
+ */
+export function variablesBefore(calc: NoteCalc, pos: number): VariableChoice[] {
+	const latest = new Map<string, VariableChoice>();
+	for (const def of calc.defs) {
+		if (def.to > pos) break;
+		latest.delete(def.name);
+		latest.set(def.name, { name: def.name, value: def.value });
+	}
+	return [...latest.values()].reverse();
 }
