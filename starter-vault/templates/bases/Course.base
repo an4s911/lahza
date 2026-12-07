@@ -1,0 +1,57 @@
+filters:
+  and:
+    - '!file.inFolder("templates")'
+views:
+  - type: table
+    name: All courses
+    filters:
+      and:
+        - note.categories.contains(link("Course"))
+    order:
+      - file.name
+      - teacher
+      - book
+      - modified
+    sort:
+      - property: modified
+        direction: DESC
+  - type: table
+    name: Teacher
+    filters:
+      and:
+        - note.categories.contains(link("Course"))
+        - list(teacher).contains(this)
+    order:
+      - file.name
+      - book
+      - modified
+    sort:
+      - property: modified
+        direction: DESC
+  - type: table
+    name: Book
+    filters:
+      and:
+        - note.categories.contains(link("Course"))
+        - list(book).contains(this)
+    order:
+      - file.name
+      - teacher
+      - modified
+    sort:
+      - property: modified
+        direction: DESC
+  - type: table
+    name: Notes from this course
+    filters:
+      and:
+        - '!file.inFolder("templates")'
+        - list(topics).contains(this.book) || list(topics).contains(this)
+        - this.teacher.isEmpty() || list(people).contains(this.teacher)
+    order:
+      - file.name
+      - categories
+      - created
+    sort:
+      - property: created
+        direction: DESC

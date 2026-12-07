@@ -1,0 +1,22 @@
+filters:
+  and:
+    - file.inFolder("daily")
+formulas:
+  day: file.asLink(date(file.name).format("Do MMM YYYY ddd"))
+  when: if(file.name == today().format("YYYY-MM-DD"), "today", if(file.name == (today() - "1d").format("YYYY-MM-DD"), "yesterday", ""))
+properties:
+  formula.day:
+    displayName: Day
+  formula.when:
+    displayName: " "
+views:
+  - type: table
+    name: Days
+    order:
+      - formula.day
+      - formula.when
+    sort:
+      - property: file.name
+        direction: DESC
+    columnSize:
+      formula.day: 168

@@ -1,0 +1,126 @@
+{
+	"vimEscape": "jk, kj",
+	"mathResults": "suggest",
+	"weekStart": 0,
+	"plain": {
+		"key": "",
+		"name": "Plain note",
+		"template": "Plain note",
+		"folder": "",
+		"date": "time"
+	},
+	"kinds": [
+		{
+			"key": "m",
+			"name": "Meeting",
+			"template": "Meeting template",
+			"folder": "",
+			"date": "day",
+			"category": "Meeting"
+		},
+		{
+			"key": "d",
+			"name": "Decision",
+			"template": "Decision template",
+			"folder": "",
+			"date": "",
+			"category": "Decision"
+		},
+		{
+			"key": "n",
+			"name": "Person",
+			"template": "Person template",
+			"folder": "",
+			"date": "",
+			"category": "Person"
+		},
+		{
+			"key": "j",
+			"name": "Project",
+			"template": "Project template",
+			"folder": "",
+			"date": "",
+			"category": "Project"
+		},
+		{
+			"key": "s",
+			"name": "Study Note",
+			"template": "Study Note template",
+			"folder": "",
+			"date": "",
+			"category": "Study Note"
+		},
+		{
+			"key": "f",
+			"name": "Fikra",
+			"template": "Fikra template",
+			"folder": "",
+			"date": "",
+			"category": "Fikra"
+		},
+		{
+			"key": "q",
+			"name": "Quick thought",
+			"template": "Quick thought",
+			"folder": "",
+			"date": "time"
+		},
+		{
+			"key": "b",
+			"name": "Budget",
+			"template": "Budget template",
+			"folder": "",
+			"date": "",
+			"category": "Budget"
+		},
+		{
+			"key": "c",
+			"name": "Company",
+			"template": "Company template",
+			"folder": "",
+			"date": "",
+			"category": "Company"
+		},
+		{
+			"key": "r",
+			"name": "Trip",
+			"template": "Trip template",
+			"folder": "",
+			"date": "",
+			"category": "Trip"
+		},
+		{
+			"key": "w",
+			"name": "Clipping",
+			"template": "Clipping template",
+			"folder": "clippings",
+			"date": "",
+			"category": "Clipping"
+		},
+		{
+			"key": "k",
+			"name": "Book",
+			"template": "Book template",
+			"folder": "",
+			"date": "",
+			"category": "Book"
+		},
+		{
+			"key": "o",
+			"name": "Course",
+			"template": "Course template",
+			"folder": "",
+			"date": "",
+			"category": "Course"
+		},
+		{
+			"key": "v",
+			"name": "Content",
+			"template": "Content template",
+			"folder": "",
+			"date": "time",
+			"category": "Content"
+		}
+	],
+	"model": "mistralai/mistral-small-3.2-24b-instruct"
+}

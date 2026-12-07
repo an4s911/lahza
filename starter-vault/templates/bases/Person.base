@@ -1,0 +1,14 @@
+filters:
+  and:
+    - note.categories.contains(link("Person"))
+    - '!file.inFolder("templates")'
+views:
+  - type: table
+    name: All people
+    order:
+      - file.name
+      - aliases
+      - modified
+    sort:
+      - property: file.name
+        direction: ASC

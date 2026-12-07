@@ -1,0 +1,21 @@
+filters:
+  and:
+    - file.hasTag("categories")
+    - file.name != this.file.name
+properties:
+  file.name:
+    displayName: Category
+  note.description:
+    displayName: What it holds
+views:
+  - type: table
+    name: Categories
+    order:
+      - file.name
+      - description
+    sort:
+      - property: file.name
+        direction: ASC
+    columnSize:
+      file.name: 160
+      note.description: 420

@@ -46,7 +46,7 @@ In the Git plugin settings:
 
 ## 4. Lahza plugin
 
-The plugin files come with the vault if you committed them (see [Install](../README.md#install)), but its settings don't sync because they hold the API key:
+The plugin files and its shared settings (`settings.json`) come with the vault if you committed them (see [Install](../README.md#install)). The API key is kept in `data.json`, which doesn't sync:
 
 1. **Settings → Community plugins** → make sure **Lahza** is enabled.
 2. Open its settings and paste your OpenRouter API key.

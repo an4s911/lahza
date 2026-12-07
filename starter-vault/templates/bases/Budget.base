@@ -1,0 +1,23 @@
+filters:
+  and:
+    - note.categories.contains(link("Budget"))
+    - '!file.inFolder("templates")'
+properties:
+  file.name:
+    displayName: Note
+  note.created:
+    displayName: Created
+  note.topics:
+    displayName: Topics
+views:
+  - type: table
+    name: Budgets
+    order:
+      - file.name
+      - created
+      - topics
+    sort:
+      - property: created
+        direction: DESC
+    columnSize:
+      file.name: 340

@@ -1,0 +1,18 @@
+filters:
+  and:
+    - tags.contains("0🌲")
+    - '!file.inFolder("templates")'
+properties:
+  file.name:
+    displayName: Name
+  note.created:
+    displayName: Created
+views:
+  - type: table
+    name: Evergreen
+    order:
+      - file.name
+      - created
+    sort:
+      - column: note.created
+        direction: DESC

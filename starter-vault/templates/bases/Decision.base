@@ -1,0 +1,82 @@
+filters:
+  and:
+    - note.categories.contains(link("Decision"))
+    - '!file.inFolder("templates")'
+formulas:
+  Day: if(date, date.format("Do MMM YYYY"))
+  Month: if(date, date.format("YYYY-MM MMMM"))
+properties:
+  file.name:
+    displayName: Decision
+  note.date:
+    displayName: Date
+  note.topics:
+    displayName: Topics
+  note.status:
+    displayName: Status
+views:
+  - type: table
+    name: All decisions
+    order:
+      - file.name
+      - date
+      - topics
+      - status
+    sort:
+      - property: date
+        direction: DESC
+    columnSize:
+      file.name: 400
+  - type: kanban
+    name: Board
+    groupBy:
+      property: note.status
+      direction: ASC
+    groupOrder:
+      - in use
+      - no longer needed
+    order:
+      - file.name
+      - formula.Day
+    sort:
+      - property: date
+        direction: DESC
+  - type: table
+    name: Topic
+    filters:
+      and:
+        - list(topics).contains(this)
+    order:
+      - file.name
+      - date
+    sort:
+      - property: date
+        direction: DESC
+    columnSize:
+      file.name: 440
+  - type: table
+    name: Person
+    filters:
+      and:
+        - list(people).contains(this)
+    order:
+      - file.name
+      - date
+    sort:
+      - property: date
+        direction: DESC
+    columnSize:
+      file.name: 440
+  - type: table
+    name: By month
+    groupBy:
+      property: formula.Month
+      direction: DESC
+    order:
+      - file.name
+      - date
+      - topics
+      - status
+    sort:
+      - property: date
+        direction: DESC

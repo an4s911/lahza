@@ -28,16 +28,16 @@ export function isUntitled(basename: string): boolean {
 	return UNTITLED.test(basename);
 }
 
-/** Turns a model-suggested title into something safe for a filename and a wikilink. */
-export function cleanTitle(raw: string): string {
+/** Turns text into something safe for a filename and a wikilink. */
+export function cleanTitle(raw: string, max = MAX_TITLE_LENGTH): string {
 	let title = raw
 		.replace(ILLEGAL, " ")
 		.replace(/[\u0000-\u001f]/g, "")
 		.replace(/^[\s'"`.\-]+|[\s'"`.,;!\-]+$/g, "")
 		.replace(/\s+/g, " ")
 		.trim();
-	if (title.length > MAX_TITLE_LENGTH) {
-		const cut = title.slice(0, MAX_TITLE_LENGTH);
+	if (title.length > max) {
+		const cut = title.slice(0, max);
 		const lastSpace = cut.lastIndexOf(" ");
 		title = (lastSpace > 20 ? cut.slice(0, lastSpace) : cut).trim();
 	}

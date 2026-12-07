@@ -41,3 +41,19 @@ export function newNoteContent(now: Date): string {
 	const stamp = formatDateTime(now);
 	return `---\n${CREATED}: ${stamp}\n${MODIFIED}: ${stamp}\n---\n`;
 }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** "5th Dec 2026 00:13 Sat" for a stored date (without the time if it has none); anything else stays as it is. Names leave the weekday out. */
+export function displayDate(value: string, weekday = true): string {
+	const stored = parseDateValue(value);
+	if (!stored) return value;
+	const [date, time] = stored.split("T");
+	const [year, month, day] = date.split("-").map(Number);
+	if (!MONTHS[month - 1]) return value;
+	const suffix = day >= 11 && day <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[day % 10] ?? "th");
+	const wd = weekday ? ` ${WEEKDAYS[new Date(year, month - 1, day).getDay()]}` : "";
+	return `${day}${suffix} ${MONTHS[month - 1]} ${year}${time ? ` ${time}` : ""}${wd}`;
+}

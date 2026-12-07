@@ -1,0 +1,23 @@
+filters:
+  and:
+    - note.categories.contains(link("Study Note"))
+    - '!file.inFolder("templates")'
+properties:
+  file.name:
+    displayName: Note
+  note.created:
+    displayName: Created
+  note.topics:
+    displayName: Topics
+views:
+  - type: table
+    name: Study notes
+    order:
+      - file.name
+      - created
+      - topics
+    sort:
+      - property: created
+        direction: DESC
+    columnSize:
+      file.name: 340

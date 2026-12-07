@@ -1,9 +1,9 @@
 {
   "id": "lahza",
   "name": "Lahza",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "minAppVersion": "1.4.4",
-  "description": "Notes with created/modified dates, quick capture to an inbox, AI titles and descriptions, inbox filing suggestions, per-folder indexes and in-note math with variables.",
+  "description": "Notes by kind from templates, linked to their books, courses, projects and people; decisions and to-dos from selected text, related notes, date search, vim extras and in-note math.",
   "author": "Anas Bashir",
   "authorUrl": "https://anasbashir.com",
   "isDesktopOnly": false

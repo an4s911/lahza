@@ -1,0 +1,15 @@
+filters:
+  and:
+    - note.categories.contains(link("Book"))
+    - '!file.inFolder("templates")'
+views:
+  - type: table
+    name: All books
+    order:
+      - file.name
+      - author
+      - rating
+      - modified
+    sort:
+      - property: modified
+        direction: DESC

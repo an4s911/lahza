@@ -1,19 +1,35 @@
 # Lahza
 
-An Obsidian plugin for a simple notes workflow: plain markdown notes in folders, created and modified dates kept as properties, math that works itself out as you type, and a cheap AI model that writes titles and descriptions and helps you sort an inbox.
+An Obsidian plugin for notes that are sorted by what they are, not by folder. Each note has a kind (meeting, person, project, book, study note…), made from a template, and links to the pages it belongs to through properties. Obsidian Bases turn those properties into lists, so a person's page shows their meetings and decisions, and a project's page shows its notes.
 
-It works on desktop and mobile. The AI features need an [OpenRouter](https://openrouter.ai) API key; everything else works without one.
+It works on desktop and mobile. A few commands use AI through [OpenRouter](https://openrouter.ai) and only run when you ask; everything else works without a key.
 
 ## What it does
 
-- **New Lahza note.** "New Lahza note (choose folder)" asks where the note goes (Enter picks the inbox; Tab fills in the highlighted folder so you can keep typing a subfolder; type a path to make a new folder) and creates `Untitled.md` there (`Untitled 2.md` if that's taken). Also on the new tab page and in a folder's right-click menu.
-- **Quick capture.** "Quick capture to inbox" creates an Untitled note in the inbox for a thought you'll sort later. Also on the ribbon, so it works on mobile.
-- **Created and modified dates.** New notes get `created` and `modified` date & time properties (local time, `YYYY-MM-DDTHH:mm`). When you leave a note whose text changed, `modified` is set to now. They're properties rather than file times because git resets file times on every clone and pull.
-- **Automatic title and description.** When you leave a note, the plugin asks the model for a short title and a one-line description. The description goes into the note's `description` property and an Untitled note is renamed to the title. Names you chose yourself are never changed, and the model never edits your text. It only asks again when the note changed a lot.
-- **File inbox.** "File inbox notes" goes through the inbox one note at a time. The model sees the note, your folder list and a few recent notes per folder, and suggests up to three folders (or a new one). Nothing moves until you pick.
-- **Folder indexes.** Every folder gets a generated `index.md`: its 10 most recently edited notes (including nested subfolders), then subfolders, then notes by created date, newest first, with their descriptions. The root index covers the whole vault. No AI involved; they update as you work.
-- **Math in notes.** Variables, live results and answers after `=`, in the spirit of Apple's Math Notes. See [Math](#math).
-- **Vim escape.** Maps `jk` / `kj` (configurable) to `<Esc>` in Obsidian's vim mode.
+- **New note.** Pick a kind with one key, or Enter for a plain note. The note is made from that kind's template, with `created` and `modified` properties. Notes with a date in their kind are named after the day (`6th Dec 2026` or `6th Dec 2026 1621`).
+- **New note for…** Pick a book, course or project (or one of its people), and the new note links to it and to its people. You can also make a new page from the same menu.
+- **Set what kind of note this is.** Turns the open note into a kind: adds its category and the template's properties. Also a button at the top of each note.
+- **Selected text becomes** a decision, a to-do, or a link to a person, project or note. Use the commands, the right-click menu, or, in vim mode, Space then `d`, `t`, `n`, `j` or `l`.
+- **This week's to-dos.** One note per week, from a template. Ticked to-dos move below the open ones.
+- **Decisions.** Links to a decision marked `no longer needed` are crossed out.
+- **Related notes** in the right sidebar, grouped by what the notes share.
+- **Dates.** Insert today, tomorrow, yesterday, a picked day or the time. Dates show as `5th Dec 2026 00:13` in properties and tables. Typing a date in the quick switcher (`7th sep`, `today`, `last tuesday`) puts that day's notes first; add `edited` to find notes edited that day.
+- **First words as the title.** A note still named only with its date gets its first words as its name when you leave it. A name you typed is never changed.
+- **New tab page** with buttons for a new note, today's daily note, this week's to-dos and the Categories page.
+- **Math in notes.** Variables, live results and answers after `=`. See [Math](#math).
+- **Vim extras.** `jk` / `kj` to leave insert mode (configurable), `o`/`O` continue lists, fold keys (`za`, `zc`, `zo`, `zM`, `zR`), Space `y`/`p` for the system clipboard, vim keys in the note title, `k` from the first line into the properties and title, and `j`/`k` through properties and table rows.
+- **AI, only when you ask:** a title and one-line summary for a note, a suggested project, the decisions in a note, and a kind for each note that has none.
+
+## Starter vault
+
+The plugin expects templates, bases and category pages. [`starter-vault/`](starter-vault) has a set to start from:
+
+- `templates/`: one template per kind, the daily page, the weekly to-do list and monthly and yearly reviews.
+- `templates/bases/`: the bases the templates and category pages embed. They're based on [kepano's vault](https://github.com/kepano/kepano-obsidian) (MIT).
+- A page per category (`Meeting`, `Person`, `Project`, `Book`, `Course`…) and `Categories`, which lists them all.
+- `.obsidian/`: the daily note and template folders, property types, and the plugin's `settings.json` with the note kinds.
+
+Open the folder as a vault to try it, or copy what you want into your own vault. The kinds live in `.obsidian/plugins/lahza/settings.json`: each has a key, a name, a template, a folder, whether its name starts with the date, and its category.
 
 ## Install
 
@@ -22,35 +38,42 @@ Lahza isn't in Obsidian's community plugin list yet, so install it by hand:
 1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/an4s911/lahza/releases/latest), or build them yourself (see [Development](#development)).
 2. Copy them into `<your vault>/.obsidian/plugins/lahza/`.
 3. Restart Obsidian, then enable **Lahza** under **Settings → Community plugins**.
-4. For the AI features, paste an OpenRouter API key in the plugin's settings.
-
-If your vault syncs with git, commit the plugin folder (but not `data.json`, see [Syncing with git](#syncing-with-git)) and it comes along to your other devices.
+4. For the AI commands, paste an OpenRouter API key in the plugin's settings.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| New Lahza note (choose folder) | Pick a folder (Enter for the inbox) and create an Untitled note there. |
-| Quick capture to inbox | Create an Untitled note in the inbox. Also a ribbon button. |
-| File inbox notes | Go through the inbox with AI folder suggestions. Also a ribbon button. |
-| Title and describe current note | Ask the model now, even if the note hasn't changed. |
-| Retitle current note with AI | Rename the note to the model's title even if you named it yourself, and refresh its description. |
-| Rebuild folder indexes | Regenerate every `index.md`. |
+| New note | Pick a kind with one key; Enter gives a plain note. |
+| New note for… | A note for a book, course or project, linked to it and its people. |
+| Set what kind of note this is | Give the open note a kind. |
+| New book / New course / New project | A new page of that kind. |
+| Decision / Todo / Link… from the selected text | Turn the selection into a decision, a to-do or a link. |
+| Open this week's to-dos | The week's to-do note, made from its template if needed. |
+| Show related notes | The related notes list in the right sidebar. |
+| Person / Project: link one here | Put a link to a person or project at the cursor. |
+| Date: today / tomorrow / yesterday / pick a day… | Put a date at the cursor. |
+| Now: date and time | Put the date and time at the cursor. |
+| Related: link a related note here | Pick from the related notes and link it. |
+| AI: title and summary for this note | Name the note and fill its `description`. |
+| AI: suggest a project for this note | Suggests projects; the one you pick goes in `topics`. |
+| Find decisions in this note | Suggests lines that are decisions. |
+| Sort notes without a category | Goes through notes with no category, tag or topic, with a suggested kind for each. |
 
-The plugin doesn't set any hotkeys. Bind the ones you use under **Settings → Hotkeys**, for example "New Lahza note (choose folder)" to Ctrl/Cmd+N (unbind Obsidian's own "Create new note" first).
+The plugin doesn't set any hotkeys. Bind the ones you use under **Settings → Hotkeys**, for example "New note for…" to Ctrl/Cmd+N and "Set what kind of note this is" to Alt+T.
 
 ## Settings
 
 | Setting | Default | |
 | --- | --- | --- |
-| OpenRouter API key | empty | Needed for titles, descriptions and inbox filing. |
-| Model | `mistralai/mistral-small-3.2-24b-instruct` | Any OpenRouter model ID. |
-| Auto title and description | on | Ask the model when you leave a note. |
-| Minimum note length | 80 | Shorter notes are left alone. |
-| Inbox folder | `inbox` | Where quick captures and the default new Lahza note go. |
-| Index file name | `index` | Name of the generated index in every folder. |
+| First words as the title | on | Name date-only notes after their first words. |
+| OpenRouter API key | empty | Only for the AI commands. |
+| AI model | `mistralai/mistral-small-3.2-24b-instruct` | Any OpenRouter model ID. |
+| First day of the week | Sunday | For the weekly to-do list and searches like "last tuesday". |
 | Vim escape sequences | `jk, kj` | Empty to turn off. |
 | Math results | Suggest | Suggest, Insert (add answers right away) or Off. |
+
+Settings are kept in two files next to the plugin. `settings.json` holds the note kinds and everything else, and syncs with the vault. `data.json` holds only the API key, so keep it out of sync.
 
 ## Math
 
@@ -77,16 +100,15 @@ monthly =  1,650
 
 ## Privacy and cost
 
-Only the AI features send anything, and only to [OpenRouter](https://openrouter.ai). Requests set `provider.data_collection = "deny"` and `provider.zdr = true`, so they're only routed to providers that don't train on or retain prompts. Notes are cut at 6,000 characters before sending. With the default model and short notes, a call costs a small fraction of a cent.
+Only the AI commands send anything, and only when you run one, to [OpenRouter](https://openrouter.ai). Requests set `provider.data_collection = "deny"` and `provider.zdr = true`, so they're only routed to providers that don't train on or retain prompts. Notes are cut at 6,000 characters before sending. With the default model, a call costs a small fraction of a cent.
 
-The API key lives in the plugin's `data.json` on each device. Don't commit it: keep `.obsidian/plugins/*/data.json` out of git (see below). Because that file doesn't sync, enter the key on each device.
+The API key lives in the plugin's `data.json` on each device. Don't commit it: keep `.obsidian/plugins/*/data.json` out of git (see below), and enter the key on each device.
 
 ## Syncing with git
 
-Lahza is built for a vault kept in a git repo and synced with the community **Git** plugin (Obsidian Git). A suggested vault `.gitignore`:
+Lahza works well with a vault kept in a git repo and synced with the community **Git** plugin (Obsidian Git). A suggested vault `.gitignore`:
 
 ```gitignore
-index.md
 .obsidian/workspace.json
 .obsidian/workspace-mobile.json
 .obsidian/plugins/*/data.json
@@ -94,10 +116,11 @@ index.md
 .trash/
 ```
 
-- **`index.md`**: indexes are rebuilt on each device, so keeping them out of git avoids sync conflicts. If you change the index file name, change this line too.
 - **`workspace*.json`**: open tabs and panes, different on each device.
-- **`plugins/*/data.json`**: plugin settings, which can hold API keys and tokens.
+- **`plugins/*/data.json`**: plugin secrets, such as the API key.
 - **`app.json`**: editor settings stay per device, e.g. vim mode on desktop but not on a phone.
+
+Created and modified dates are properties rather than file times because git resets file times on every clone and pull.
 
 To set up sync on an iPhone, see [docs/iphone-setup.md](docs/iphone-setup.md).
 
@@ -113,7 +136,7 @@ OBSIDIAN_VAULT=/path/to/vault npm run deploy   # copy the build into a vault
 
 After deploying, reload the plugin (turn it off and on under Community plugins) to pick up the new build.
 
-The code lives in `src/`. Modules that don't import `obsidian` (`calc`, `calcNote`, `dates`, `naming`, `indexer`, `folders`, `content`, `prompts`) are pure and have tests in `test/`.
+The code lives in `src/`. Modules marked `Pure.` in their header comment don't import `obsidian` and have tests in `test/`. See [AGENTS.md](AGENTS.md) for the architecture.
 
 ## License
 

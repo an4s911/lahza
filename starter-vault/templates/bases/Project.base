@@ -1,0 +1,52 @@
+filters:
+  and:
+    - note.categories.contains(link("Project"))
+    - '!file.inFolder("templates")'
+views:
+  - type: table
+    name: All projects
+    order:
+      - file.name
+      - owner
+      - team
+      - modified
+    sort:
+      - property: modified
+        direction: DESC
+  - type: table
+    name: Mine
+    filters:
+      and:
+        - list(owner).contains(link("Me"))
+    order:
+      - file.name
+      - team
+      - modified
+    sort:
+      - property: modified
+        direction: DESC
+  - type: table
+    name: Owner
+    filters:
+      and:
+        - list(owner).contains(this)
+    order:
+      - file.name
+      - team
+      - modified
+    sort:
+      - property: modified
+        direction: DESC
+  - type: table
+    name: Owner or team
+    filters:
+      and:
+        - list(owner).contains(this) || list(team).contains(this)
+    order:
+      - file.name
+      - owner
+      - team
+      - modified
+    sort:
+      - property: modified
+        direction: DESC

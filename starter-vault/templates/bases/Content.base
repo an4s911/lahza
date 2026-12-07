@@ -1,0 +1,20 @@
+filters:
+  and:
+    - note.categories.contains(link("Content"))
+    - '!file.inFolder("templates")'
+views:
+  - type: table
+    name: By type
+    groupBy:
+      property: type
+      direction: ASC
+    order:
+      - file.name
+      - url
+      - topics
+      - created
+    sort:
+      - property: created
+        direction: DESC
+    columnSize:
+      note.url: 275

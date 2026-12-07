@@ -1,0 +1,24 @@
+{
+  "types": {
+    "aliases": "multitext",
+    "tags": "tags",
+    "created": "datetime",
+    "modified": "datetime",
+    "categories": "multitext",
+    "people": "multitext",
+    "topics": "multitext",
+    "author": "multitext",
+    "cssclasses": "multitext",
+    "date": "date",
+    "description": "text",
+    "status": "text",
+    "url": "text",
+    "type": "text",
+    "owner": "text",
+    "team": "text",
+    "teacher": "text",
+    "book": "text",
+    "rating": "number",
+    "review": "text"
+  }
+}

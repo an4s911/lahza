@@ -1,5 +1,5 @@
 import { requestUrl } from "obsidian";
-import type { ChatMessage } from "./prompts.ts";
+import type { ChatMessage } from "./aiPrompts.ts";
 
 const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 
