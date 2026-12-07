@@ -139,7 +139,7 @@ export default class LahzaPlugin extends Plugin {
 
 		// The ribbon: the ☰ menu on the phone, the left strip on the laptop. Each item runs the command of the same name.
 		const ribbon: [string, string, string][] = [
-			["file-plus", "New note", "new-note"],
+			["file-plus", "New note for…", "new-note-for"],
 			["calendar-check", "This week's to-dos", "week"],
 			["sparkles", "AI: title and summary", "ai-title"],
 			["gavel", "Find decisions", "find-decisions"],
@@ -220,7 +220,7 @@ export default class LahzaPlugin extends Plugin {
 			list.querySelector(`.empty-state-action .${icon}`)?.closest(".empty-state-action")?.remove();
 		}
 		const buttons: [string, string, () => unknown][] = [
-			["file-plus", "New note", () => this.runCommand(`${this.manifest.id}:new-note`)],
+			["file-plus", "New note for…", () => this.runCommand(`${this.manifest.id}:new-note-for`)],
 			["calendar", "Today", () => this.runCommand("daily-notes")],
 			["calendar-check", "This week's to-dos", () => this.runCommand(`${this.manifest.id}:week`)],
 			["shapes", "Categories", () => this.app.workspace.openLinkText("Categories", "", false)],

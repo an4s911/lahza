@@ -15,7 +15,7 @@ It works on desktop and mobile. A few commands use AI through [OpenRouter](https
 - **Related notes** in the right sidebar, grouped by what the notes share.
 - **Dates.** Insert today, tomorrow, yesterday, a picked day or the time. Dates show as `5th Dec 2026 00:13` in properties and tables. Typing a date in the quick switcher (`7th sep`, `today`, `last tuesday`) puts that day's notes first; add `edited` to find notes edited that day.
 - **First words as the title.** A note still named only with its date gets its first words as its name when you leave it. A name you typed is never changed.
-- **New tab page** with buttons for a new note, today's daily note, this week's to-dos and the Categories page.
+- **New tab page** with buttons for "New note for…", today's daily note, this week's to-dos and the Categories page.
 - **Math in notes.** Variables, live results and answers after `=`. See [Math](#math).
 - **Vim extras.** `jk` / `kj` to leave insert mode (configurable), `o`/`O` continue lists, fold keys (`za`, `zc`, `zo`, `zM`, `zR`), Space `y`/`p` for the system clipboard, vim keys in the note title, `k` from the first line into the properties and title, and `j`/`k` through properties and table rows.
 - **AI, only when you ask:** a title and one-line summary for a note, a suggested project, the decisions in a note, and a kind for each note that has none.
