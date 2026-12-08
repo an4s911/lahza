@@ -242,3 +242,8 @@ a.lahza-dropped {
 .lahza-todos-empty {
 	color: var(--text-faint);
 }
+
+.lahza-confirm-input {
+	width: 100%;
+	min-width: 18em;
+}

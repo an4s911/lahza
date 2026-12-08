@@ -6,7 +6,7 @@ import { calcExtension, closeVariableList, completeVariable } from "./calcEditor
 import { prettyDates } from "./dateFields.ts";
 import { CREATED, MODIFIED } from "./dates.ts";
 import { dateSearch } from "./dateSearch.ts";
-import { KindMenu, PickMenu, SortMenu, type Sorting } from "./menus.ts";
+import { ConfirmMenu, KindMenu, PickMenu, SortMenu, type Sorting } from "./menus.ts";
 import { ContextMenu, Creator, type ContextHost } from "./contextMenu.ts";
 import { CATEGORY, type ContextPage, contextEntries } from "./contexts.ts";
 import { cleanTitle, formatDateTime } from "./naming.ts";
@@ -475,18 +475,24 @@ export default class LahzaPlugin extends Plugin {
 		new Notice(what === "description" ? "Asking the AI for a description…" : "Asking the AI for a title…");
 		const result = readTitle(await this.ask("titles", titleMessages(body), 200));
 		if (!result) throw new Error("The AI gave no title.");
-		if (what !== "title") {
-			if (!result.description) throw new Error("The AI gave no description.");
-			await this.app.fileManager.processFrontMatter(file, (fm) => (fm.description = result.description));
-			if (what === "description") return void new Notice(`Description: ${result.description}`);
-		}
+		if (what !== "title" && !result.description) throw new Error("The AI gave no description.");
 		const day = /^\d{1,2}(?:st|nd|rd|th) [A-Z][a-z]{2} \d{4}/.exec(file.basename)?.[0];
-		const title = cleanTitle(day ? `${day} ${result.title}` : result.title);
-		if (title && title !== file.basename) {
-			const free = this.notes.freeName(title);
-			await this.app.fileManager.renameFile(file, file.parent && file.parent.path !== "/" ? `${file.parent.path}/${free}.md` : `${free}.md`);
-		}
-		new Notice(`Title: ${title}`);
+		const fields = [
+			...(what !== "description" ? [{ name: "Title", value: day ? `${day} ${result.title}` : result.title }] : []),
+			...(what !== "title" ? [{ name: "Description", value: result.description }] : []),
+		];
+		const save = async (values: string[]) => {
+			const title = what !== "description" ? cleanTitle(values[0]) : "";
+			const description = what !== "title" ? values[values.length - 1] : "";
+			if (description) await this.app.fileManager.processFrontMatter(file, (fm) => (fm.description = description));
+			if (title && title !== file.basename) {
+				const free = this.notes.freeName(title);
+				await this.app.fileManager.renameFile(file, file.parent && file.parent.path !== "/" ? `${file.parent.path}/${free}.md` : `${free}.md`);
+			}
+			new Notice(title ? `Title: ${title}` : `Description: ${description}`);
+		};
+		if (this.settings.confirmAi) new ConfirmMenu(this.app, fields, (values) => this.run(save(values))).open();
+		else await save(fields.map((f) => f.value));
 	}
 
 	/** Suggests projects; the one you pick goes in topics, with its owner and team. */

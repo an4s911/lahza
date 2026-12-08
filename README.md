@@ -77,6 +77,7 @@ The plugin doesn't set any hotkeys. Bind the ones you use under **Settings → H
 | Vim escape sequences | `jk, kj` | Empty to turn off. |
 | Math results | Suggest | Suggest, Insert (add answers right away) or Off. |
 | OpenRouter API key | empty | Only for the AI commands. |
+| Confirm AI titles and descriptions | off | Show the AI title or description, which you can change, before it is saved. |
 | AI model | `mistralai/mistral-small-3.2-24b-instruct` | Pick from the list, or Other for any OpenRouter model ID. |
 | Model for each task | Same as AI model | Titles and descriptions, projects, note kinds, decisions and to-dos can each use a different model. |
 

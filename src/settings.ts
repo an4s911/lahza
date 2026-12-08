@@ -35,6 +35,8 @@ export interface LahzaSettings {
 	firstWordsTitle: boolean;
 	/** OpenRouter. AI runs only when you press its key. */
 	apiKey: string;
+	/** AI titles and descriptions are shown, and can be changed, before they're saved. */
+	confirmAi: boolean;
 	/** The model a task uses when it has none of its own. */
 	model: string;
 	/** A model for each AI task. Empty: the model above. */
@@ -73,6 +75,7 @@ export const DEFAULT_SETTINGS: LahzaSettings = {
 	hiddenTags: ["categories", "daily", "guide"],
 	firstWordsTitle: true,
 	apiKey: "",
+	confirmAi: false,
 	model: "mistralai/mistral-small-3.2-24b-instruct",
 	models: { titles: "", projects: "", kinds: "", decisions: "", todos: "" },
 };
@@ -178,6 +181,16 @@ export class LahzaSettingTab extends PluginSettingTab {
 					await this.plugin.saveSettings();
 				});
 			});
+
+		new Setting(containerEl)
+			.setName("Confirm AI titles and descriptions")
+			.setDesc("Show what the AI suggests before it's saved. You can change it first.")
+			.addToggle((t) =>
+				t.setValue(settings.confirmAi).onChange(async (on) => {
+					settings.confirmAi = on;
+					await this.plugin.saveSettings();
+				}),
+			);
 
 		this.modelSetting(containerEl, "AI model", "Used by every AI task below that has no model of its own.", settings.model, false, (id) => (settings.model = id || DEFAULT_SETTINGS.model));
 

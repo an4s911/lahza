@@ -121,6 +121,51 @@ export class PickMenu extends Modal {
 	}
 }
 
+/** Text the AI suggests, shown before it's saved. Each field can be changed. */
+export class ConfirmMenu extends Modal {
+	private fields: { name: string; value: string }[];
+	private save: (values: string[]) => void;
+
+	constructor(app: App, fields: { name: string; value: string }[], save: (values: string[]) => void) {
+		super(app);
+		this.fields = fields;
+		this.save = save;
+	}
+
+	onOpen(): void {
+		this.setTitle("Save this?");
+		const values = this.fields.map((f) => f.value);
+		const inputs: HTMLElement[] = [];
+		this.fields.forEach((field, i) => {
+			new Setting(this.contentEl).setName(field.name).addTextArea((t) => {
+				t.setValue(field.value).onChange((v) => (values[i] = v));
+				t.inputEl.rows = 2;
+				t.inputEl.addClass("lahza-confirm-input");
+				inputs.push(t.inputEl);
+			});
+		});
+		const done = () => {
+			this.close();
+			this.save(values.map((v) => v.replace(/\s+/g, " ").trim()));
+		};
+		// Enter saves; Shift+Enter is a new line.
+		for (const input of inputs) input.addEventListener("keydown", (e) => {
+			if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+				e.preventDefault();
+				done();
+			}
+		});
+		new Setting(this.contentEl)
+			.addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))
+			.addButton((b) => b.setButtonText("Save").setCta().onClick(done));
+		window.setTimeout(() => inputs[0]?.focus(), 0);
+	}
+
+	onClose(): void {
+		this.contentEl.empty();
+	}
+}
+
 export interface Sorting {
 	note: TFile;
 	/** First words, to recognise the note by. */
