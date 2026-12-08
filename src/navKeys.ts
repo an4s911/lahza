@@ -5,6 +5,8 @@
 // Tables: a cell cursor. h/j/k/l move it, Enter or Alt+Enter opens the row's
 // note (Ctrl+Enter in a new tab), i edits the cell, Esc goes back to the text.
 // j/k on the line next to a table moves into it, and out again at its edges.
+// Boards work the same way: j/k move through a column's cards, h/l between
+// columns, and Enter or Alt+Enter opens the card's note.
 
 import { type App, getFrontMatterInfo, MarkdownView, Platform, type Plugin, Scope } from "obsidian";
 
@@ -55,9 +57,73 @@ export function focusCell(cell: HTMLElement): void {
 	cell.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
-/** First cell of the first row, or of the last row. */
+// ---- Board cards ----
+
+/** A board's columns. */
+function columnsOf(board: HTMLElement): HTMLElement[] {
+	return Array.from(board.querySelectorAll<HTMLElement>(":scope > .bases-kanban-column"));
+}
+
+/** The cards drawn in a column, top to bottom. Cards far out of view aren't drawn,
+ * and the board keeps one hidden card for measuring, which has no tabindex. */
+function cardsOf(column: HTMLElement): HTMLElement[] {
+	const top = (c: HTMLElement) => Number.parseFloat(c.style.top) || 0;
+	return Array.from(column.querySelectorAll<HTMLElement>(".bases-kanban-card[tabindex]")).sort((a, b) => top(a) - top(b));
+}
+
+function focusCard(card: HTMLElement): void {
+	const board = card.closest<HTMLElement>(".bases-kanban-container");
+	const column = card.closest<HTMLElement>(".bases-kanban-column");
+	const at = board && column ? columnsOf(board).indexOf(column) : -1;
+	const top = card.style.top;
+	// The board draws its cards again as it scrolls, which drops the focus.
+	// The new copy of this card sits at the same place in the same column.
+	card.addEventListener(
+		"focusout",
+		() => {
+			let tries = 10;
+			const refocus = () => {
+				if (card.isConnected || !board?.isConnected) return;
+				const doc = card.ownerDocument;
+				if (doc.activeElement && doc.activeElement !== doc.body) return;
+				const again = at >= 0 ? cardsOf(columnsOf(board)[at]).find((c) => c.style.top === top) : undefined;
+				if (again) focusCard(again);
+				else if (--tries > 0) window.setTimeout(refocus, 30);
+			};
+			window.setTimeout(refocus, 0);
+		},
+		{ once: true },
+	);
+	card.focus({ preventScroll: true });
+	card.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+/** The first card of the first column that has one. A board out of view has no
+ * cards drawn, so it's scrolled into view first and the card found once drawn. */
+function enterBoard(root: ParentNode): boolean {
+	const board = root.querySelector<HTMLElement>(".bases-kanban-container");
+	if (!board || !board.querySelector(".bases-kanban-column")) return false;
+	const first = () => columnsOf(board).map((column) => cardsOf(column)[0]).find(Boolean);
+	const card = first();
+	if (card) {
+		focusCard(card);
+		return true;
+	}
+	board.scrollIntoView({ block: "nearest" });
+	let tries = 40;
+	const look = () => {
+		const drawn = first();
+		if (drawn) focusCard(drawn);
+		else if (--tries > 0) window.setTimeout(look, 25);
+	};
+	window.setTimeout(look, 25);
+	return true;
+}
+
+/** First cell of the first row, or of the last row. A board instead: its first card. */
 function enterTable(root: ParentNode, fromTop: boolean): boolean {
 	const table = root.querySelector<HTMLElement>(".bases-table-container");
+	if (!table) return enterBoard(root);
 	const rows = table ? rowsOf(table) : [];
 	const row = fromTop ? rows[0] : rows[rows.length - 1];
 	const cell = row ? cellsOf(row)[0] : undefined;
@@ -77,7 +143,7 @@ export function navKeys(plugin: Plugin): void {
 
 	// Enter on a table cell or a property opens its link. This goes through Obsidian's
 	// own key layers, because its Alt+Enter (follow link) runs before any plugin listener.
-	const LINKABLE = ".bases-td, .metadata-property, .multi-select-pill";
+	const LINKABLE = ".bases-td, .bases-kanban-card, .metadata-property, .multi-select-pill";
 	const open = (link: string | null, evt: KeyboardEvent) => {
 		const source = app.workspace.getActiveFile()?.path ?? "";
 		if (link) void app.workspace.openLinkText(link, source, evt.ctrlKey ? "tab" : false);
@@ -91,6 +157,13 @@ export function navKeys(plugin: Plugin): void {
 			const row = el.closest<HTMLElement>(".bases-tr");
 			if (!row) return true;
 			open(rowLink(row), evt);
+			return false;
+		}
+		if (el.matches(".bases-kanban-card")) {
+			// The card's title, when it's a link; otherwise the board's own Enter opens it.
+			const link = el.querySelector(".mod-title .internal-link");
+			if (!link) return true;
+			open(linkOf(link), evt);
 			return false;
 		}
 		if (el.matches(".multi-select-pill")) {
@@ -182,6 +255,63 @@ export function navKeys(plugin: Plugin): void {
 			return;
 		}
 
+		/** From a table or board back to the line above or below it. */
+		const backToText = (from: HTMLElement, below: boolean) => {
+			if (!view) return;
+			const line = embedLine(view, from);
+			if (line === null) return;
+			// A table on the note's first line: up goes to the properties.
+			if (!below && line - 1 < firstLine(view) && toProperties(view)) return;
+			toLine(view, below ? line + 1 : line - 1);
+		};
+
+		// ---- The board card cursor ----
+		if (target.matches(".bases-kanban-card")) {
+			const column = target.closest<HTMLElement>(".bases-kanban-column");
+			const board = target.closest<HTMLElement>(".bases-kanban-container");
+			if (!column || !board || !plain) return;
+			switch (evt.key) {
+				case "j":
+				case "k": {
+					take();
+					const down = evt.key === "j";
+					const step = () => cardsOf(column)[cardsOf(column).indexOf(target) + (down ? 1 : -1)];
+					const next = step();
+					if (next) return focusCard(next);
+					// The next card may not be drawn yet: scroll the column, then look again.
+					const content = column.querySelector<HTMLElement>(".bases-kanban-column-content");
+					const more = content && (down ? content.scrollTop + content.clientHeight < content.scrollHeight - 1 : content.scrollTop > 0);
+					if (!content || !more) return backToText(board, down);
+					content.scrollBy({ top: (down ? 1 : -1) * target.offsetHeight });
+					window.setTimeout(() => {
+						const later = step();
+						if (later) focusCard(later);
+					}, 50);
+					return;
+				}
+				case "h":
+				case "l": {
+					take();
+					const columns = columnsOf(board);
+					const y = target.getBoundingClientRect().top;
+					// The nearest column that has cards, and its card nearest in height.
+					for (let i = columns.indexOf(column) + (evt.key === "l" ? 1 : -1); i >= 0 && i < columns.length; i += evt.key === "l" ? 1 : -1) {
+						const cards = cardsOf(columns[i]);
+						if (!cards.length) continue;
+						const near = (c: HTMLElement) => Math.abs(c.getBoundingClientRect().top - y);
+						focusCard(cards.reduce((a, b) => (near(b) < near(a) ? b : a)));
+						return;
+					}
+					return;
+				}
+				case "Escape":
+					take();
+					backToText(board, false);
+					return;
+			}
+			return;
+		}
+
 		// ---- The table cell cursor ----
 		if (target.matches(".bases-td")) {
 			const row = target.closest<HTMLElement>(".bases-tr");
@@ -191,14 +321,6 @@ export function navKeys(plugin: Plugin): void {
 			const rows = rowsOf(table);
 			const r = rows.indexOf(row);
 			const c = cellsOf(row).indexOf(target);
-			const backToText = (below: boolean) => {
-				if (!view) return;
-				const line = embedLine(view, table);
-				if (line === null) return;
-				// A table on the note's first line: up goes to the properties.
-				if (!below && line - 1 < firstLine(view) && toProperties(view)) return;
-				toLine(view, below ? line + 1 : line - 1);
-			};
 			switch (evt.key) {
 				case "h":
 				case "l": {
@@ -212,7 +334,7 @@ export function navKeys(plugin: Plugin): void {
 				case "k": {
 					take();
 					const next = rows[r + (evt.key === "j" ? 1 : -1)];
-					if (!next) return backToText(evt.key === "j");
+					if (!next) return backToText(table, evt.key === "j");
 					const cells = cellsOf(next);
 					const cell = cells[Math.min(c, cells.length - 1)];
 					if (cell) focusCell(cell);
@@ -227,7 +349,7 @@ export function navKeys(plugin: Plugin): void {
 				}
 				case "Escape":
 					take();
-					backToText(false);
+					backToText(table, false);
 					return;
 			}
 			return;
@@ -339,11 +461,11 @@ function embedAt(view: MarkdownView, line: number): HTMLElement | null {
 	}
 }
 
-/** The line of the note a table is embedded on. */
-function embedLine(view: MarkdownView, table: HTMLElement): number | null {
+/** The line of the note a table or board is embedded on. */
+function embedLine(view: MarkdownView, el: HTMLElement): number | null {
 	const cmView: any = (view.editor as any).cm;
 	try {
-		const pos = cmView.posAtDOM(table);
+		const pos = cmView.posAtDOM(el);
 		return cmView.state.doc.lineAt(pos).number - 1;
 	} catch {
 		return null;
