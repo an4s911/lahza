@@ -13,13 +13,14 @@ It works on desktop and mobile. A few commands use AI through [OpenRouter](https
 - **Selected text becomes** a decision, a to-do, or a link to a person, project or note. Use the commands, the right-click menu, or, in vim mode, Space then `d`, `t`, `n`, `j` or `l`.
 - **This week's to-dos.** One note per week, from a template. Ticked to-dos move below the open ones.
 - **Decisions.** Links to a decision marked `no longer needed` are crossed out.
+- **Open to-dos on a project page.** To-dos under a note's `## To-dos` heading show on the page of the project it's about (through `topics` or `people`), newest note first. Tick one there and it's ticked in its note; click it to open the note at that line. Other checkboxes, like a shopping list, aren't listed. Any page can list them with an empty `lahza-todos` code block.
 - **Related notes** in the right sidebar, grouped by what the notes share.
 - **Dates.** Insert today, tomorrow, yesterday, a picked day or the time. Dates show as `5th Dec 2026 00:13` in properties and tables. Typing a date in the quick switcher (`7th sep`, `today`, `last tuesday`) puts that day's notes first; add `edited` to find notes edited that day.
 - **First words as the title.** A note still named only with its date gets its first words as its name when you leave it. A name you typed is never changed.
 - **New tab page** with buttons for "New note for…", today's daily note, this week's to-dos and the Categories page.
 - **Math in notes.** Variables, live results and answers after `=`. See [Math](#math).
 - **Vim extras.** `jk` / `kj` to leave insert mode (configurable), `o`/`O` continue lists, fold keys (`za`, `zc`, `zo`, `zM`, `zR`), Space `y`/`p` for the system clipboard, vim keys in the note title, `k` from the first line into the properties and title, and `j`/`k` through properties and table rows.
-- **AI, only when you ask:** a title and one-line summary for a note, a suggested project, the decisions in a note, and a kind for each note that has none.
+- **AI, only when you ask:** a title and one-line summary for a note, a suggested project, the decisions and to-dos in a note, and a kind for each note that has none. Each can use its own model. When you find decisions or to-dos, you pick which to keep; running it again on the same note leaves out the ones you already have.
 
 ## Starter vault
 
@@ -59,7 +60,8 @@ Lahza isn't in Obsidian's community plugin list yet, so install it by hand:
 | Related: link a related note here | Pick from the related notes and link it. |
 | AI: title and summary for this note | Name the note and fill its `description`. |
 | AI: suggest a project for this note | Suggests projects; the one you pick goes in `topics`. |
-| Find decisions in this note | Suggests lines that are decisions. |
+| Find decisions in this note | Suggests decisions, in short sentences. Each one you keep becomes a decision note that links back. |
+| Find to-dos in this note | Suggests to-dos. The ones you keep go under `## To-dos` at the end of the note. |
 | Sort notes without a category | Goes through notes with no category, tag or topic, with a suggested kind for each. |
 
 The plugin doesn't set any hotkeys. Bind the ones you use under **Settings → Hotkeys**, for example "New note for…" to Ctrl/Cmd+N, "Set what kind of note this is" to Alt+T and "Person: set for this note" to Alt+P.
@@ -69,11 +71,12 @@ The plugin doesn't set any hotkeys. Bind the ones you use under **Settings → H
 | Setting | Default | |
 | --- | --- | --- |
 | First words as the title | on | Name date-only notes after their first words. |
-| OpenRouter API key | empty | Only for the AI commands. |
-| AI model | `mistralai/mistral-small-3.2-24b-instruct` | Any OpenRouter model ID. |
 | First day of the week | Sunday | For the weekly to-do list and searches like "last tuesday". |
 | Vim escape sequences | `jk, kj` | Empty to turn off. |
 | Math results | Suggest | Suggest, Insert (add answers right away) or Off. |
+| OpenRouter API key | empty | Only for the AI commands. |
+| AI model | `mistralai/mistral-small-3.2-24b-instruct` | Pick from the list, or Other for any OpenRouter model ID. |
+| Model for each task | Same as AI model | Titles and summaries, projects, note kinds, decisions and to-dos can each use a different model. |
 
 Settings are kept in two files next to the plugin. `settings.json` holds the note kinds and everything else, and syncs with the vault. `data.json` holds only the API key, so keep it out of sync.
 

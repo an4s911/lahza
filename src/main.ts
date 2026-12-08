@@ -6,7 +6,7 @@ import { calcExtension, closeVariableList, completeVariable } from "./calcEditor
 import { prettyDates } from "./dateFields.ts";
 import { CREATED, MODIFIED } from "./dates.ts";
 import { dateSearch } from "./dateSearch.ts";
-import { DecisionMenu, KindMenu, SortMenu, type Sorting } from "./menus.ts";
+import { KindMenu, PickMenu, SortMenu, type Sorting } from "./menus.ts";
 import { ContextMenu, Creator, type ContextHost } from "./contextMenu.ts";
 import { CATEGORY, type ContextPage, contextEntries } from "./contexts.ts";
 import { cleanTitle, formatDateTime } from "./naming.ts";
@@ -14,7 +14,7 @@ import { Notes } from "./notes.ts";
 import { RELATED, RelatedView } from "./related.ts";
 import { DayMenu, insertDay, insertPage, insertTime, RelatedMenu, setPage } from "./inNote.ts";
 import { dayFrom } from "./dateQuery.ts";
-import { DEFAULT_SETTINGS, type LahzaSettings, LahzaSettingTab } from "./settings.ts";
+import { type AiTask, DEFAULT_SETTINGS, type LahzaSettings, LahzaSettingTab } from "./settings.ts";
 import { plain } from "./selection.ts";
 import { tickOrder } from "./tickOrder.ts";
 import { settleChange, weekName } from "./todos.ts";
@@ -22,7 +22,9 @@ import { foldKeys, listOpenLine, spaceKeys, titleVim, topKeys } from "./vimExtra
 import { navKeys } from "./navKeys.ts";
 import { firstWordsName } from "./titles.ts";
 import { chat } from "./ai.ts";
-import { type ChatMessage, decisionMessages, kindMessages, projectMessages, readDecisions, readKinds, readProjects, readTitle, titleMessages } from "./aiPrompts.ts";
+import { type ChatMessage, decisionMessages, kindMessages, projectMessages, readItems, readKinds, readProjects, readTitle, titleMessages, todoMessages } from "./aiPrompts.ts";
+import { addNoteTodos, noteTodos } from "./noteTodos.ts";
+import { registerTodoList } from "./todoList.ts";
 import { asLinks } from "./contexts.ts";
 import { decisionLinks } from "./decisionLinks.ts";
 
@@ -76,6 +78,8 @@ export default class LahzaPlugin extends Plugin {
 		this.addCommand({ id: "week", name: "Open this week's to-dos", icon: "calendar-check", callback: () => this.run(this.openWeek()) });
 		this.addCommand({ id: "sort", name: "Sort notes without a category", icon: "inbox", callback: () => this.run(this.sortNotes()) });
 		this.addCommand({ id: "find-decisions", name: "Find decisions in this note", icon: "gavel", callback: () => this.run(this.findDecisions()) });
+		this.addCommand({ id: "find-todos", name: "Find to-dos in this note", icon: "list-todo", callback: () => this.run(this.findTodos()) });
+		registerTodoList(this);
 
 		const { actions } = this;
 		this.registerEditorExtension(actions.extension);
@@ -144,6 +148,7 @@ export default class LahzaPlugin extends Plugin {
 			["calendar-check", "This week's to-dos", "week"],
 			["sparkles", "AI: title and summary", "ai-title"],
 			["gavel", "Find decisions", "find-decisions"],
+			["list-todo", "Find to-dos", "find-todos"],
 			["network", "Related notes", "related"],
 			["inbox", "Sort notes", "sort"],
 		];
@@ -277,6 +282,7 @@ export default class LahzaPlugin extends Plugin {
 		}
 		// The shared file wins; only the key stays on each device.
 		const merged: Record<string, unknown> = { ...DEFAULT_SETTINGS, ...own, ...(shared ?? {}), apiKey: own.apiKey ?? "" };
+		merged.models = { ...DEFAULT_SETTINGS.models, ...own.models, ...shared?.models };
 		// Settings older versions had are dropped.
 		for (const key of Object.keys(merged)) if (!(key in DEFAULT_SETTINGS)) delete merged[key];
 		this.settings = merged as unknown as LahzaSettings;
@@ -375,7 +381,7 @@ export default class LahzaPlugin extends Plugin {
 			new Notice("Asking the AI for suggestions…");
 			const names = this.settings.kinds.map((k) => k.name);
 			try {
-				const kinds = readKinds(await this.ask(kindMessages(sendable, names), 400), names);
+				const kinds = readKinds(await this.ask("kinds", kindMessages(sendable, names), 400), names);
 				for (const [id, name] of kinds) if (sortings[id]) sortings[id].kind = this.settings.kinds.find((k) => k.name === name) ?? null;
 			} catch (e) {
 				this.notes.report(e);
@@ -406,21 +412,49 @@ export default class LahzaPlugin extends Plugin {
 		this.registerEvent(this.app.vault.on("modify", (file) => file instanceof TFile && this.run(update(file))));
 	}
 
+	/** Decisions the AI finds, other than the ones already made from this note. Each picked one gets its own note. */
 	private async findDecisions(): Promise<void> {
 		const file = this.app.workspace.getActiveFile();
-		if (!file) return;
+		if (!file || !this.notes.isNote(file)) return;
 		const body = this.body(await this.app.vault.cachedRead(file));
 		if (!this.sendable(body)) return;
+		const links = this.app.metadataCache.resolvedLinks;
+		const taken = this.notes.pages("Decision").filter((p) => links[p.file.path]?.[file.path]).map((p) => p.file.basename);
 		new Notice("Asking the AI for decisions…");
-		const lines = readDecisions(await this.ask(decisionMessages(body), 500), body);
-		if (!lines.length) new Notice("The AI found no decisions in this note.");
-		else new DecisionMenu(this.app, lines, (chosen) => this.run(this.actions.decisionsFrom(chosen))).open();
+		const found = this.items(await this.ask("decisions", decisionMessages(body, taken), 1000), "decisions", taken);
+		if (!found.length) return void new Notice(taken.length ? "The AI found no other decisions in this note." : "The AI found no decisions in this note.");
+		new PickMenu(this.app, "Decisions in this note", found, "Make decision notes", (chosen) => this.run(this.actions.decisionNotes(file, chosen))).open();
+	}
+
+	/** To-dos the AI finds. The picked ones go in the note's "To-dos" section, which the project page lists. */
+	private async findTodos(): Promise<void> {
+		const file = this.app.workspace.getActiveFile();
+		if (!file || !this.notes.isNote(file)) return;
+		const body = this.body(await this.app.vault.cachedRead(file));
+		if (!this.sendable(body)) return;
+		const taken = noteTodos(body).map((t) => t.text);
+		new Notice("Asking the AI for to-dos…");
+		const found = this.items(await this.ask("todos", todoMessages(body, taken.length > 0), 2000), "todos", taken);
+		if (!found.length) return void new Notice(taken.length ? "The AI found no other to-dos in this note." : "The AI found no to-dos in this note.");
+		new PickMenu(this.app, "To-dos in this note", found, "Add to the note", (chosen) => {
+			if (!chosen.length) return;
+			this.run(this.app.vault.process(file, (content) => addNoteTodos(content, chosen)).then(() => {
+				new Notice(chosen.length === 1 ? "To-do added." : `${chosen.length} to-dos added.`);
+			}));
+		}).open();
 	}
 
 	// ---- AI, only when you press its key ----------------------------------------
 
-	private ask(messages: ChatMessage[], maxTokens: number): Promise<string> {
-		return chat(this.settings.apiKey, this.settings.model, messages, maxTokens);
+	/** A reply cut off in the middle isn't the same as finding nothing. */
+	private items(reply: string, field: "decisions" | "todos", taken: string[]): string[] {
+		const items = readItems(reply, field, taken);
+		if (!items) throw new Error("The AI's reply was cut off. Try again.");
+		return items;
+	}
+
+	private ask(task: AiTask, messages: ChatMessage[], maxTokens: number): Promise<string> {
+		return chat(this.settings.apiKey, this.settings.models[task] || this.settings.model, messages, maxTokens);
 	}
 
 	/** Empty notes aren't sent. */
@@ -437,7 +471,7 @@ export default class LahzaPlugin extends Plugin {
 		const body = this.body(await this.app.vault.cachedRead(file));
 		if (!this.sendable(body)) return;
 		new Notice("Asking the AI for a title…");
-		const result = readTitle(await this.ask(titleMessages(body), 200));
+		const result = readTitle(await this.ask("titles", titleMessages(body), 200));
 		if (!result) throw new Error("The AI gave no title.");
 		if (result.description) await this.app.fileManager.processFrontMatter(file, (fm) => (fm.description = result.description));
 		const day = /^\d{1,2}(?:st|nd|rd|th) [A-Z][a-z]{2} \d{4}/.exec(file.basename)?.[0];
@@ -458,7 +492,7 @@ export default class LahzaPlugin extends Plugin {
 		const entries = this.contextEntries().filter((e) => e.type === "page" && e.detail.startsWith("Project"));
 		if (!entries.length) return void new Notice("No projects yet.");
 		new Notice("Asking the AI for a project…");
-		const picked = readProjects(await this.ask(projectMessages(body, entries.map((e) => e.name)), 200), entries.map((e) => e.name));
+		const picked = readProjects(await this.ask("projects", projectMessages(body, entries.map((e) => e.name)), 200), entries.map((e) => e.name));
 		if (!picked.length) return void new Notice("The AI found no project that fits.");
 		const kinds = picked.map((name, i) => ({ key: String(i + 1), name, template: "", folder: "", date: "" as const }));
 		new KindMenu(this.app, kinds, null, (kind) => {

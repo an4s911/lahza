@@ -8,6 +8,7 @@ Lahza is an Obsidian plugin for a simple notes workflow, on desktop and mobile:
 - **"New note for…"**: a note for a book, course or project, linked to it and its people.
 - **Selected text becomes** a decision, a to-do or a link, with one key.
 - **A weekly to-do list**, where ticked to-dos move below the open ones.
+- **Open to-dos on project pages**, from the `## To-dos` section of each note about the project.
 - **In-note math** that works itself out as you type.
 - **Related notes** in the sidebar, in sections that say why each one is related.
 - **Vim extras**, for lists, the note title, properties and tables.

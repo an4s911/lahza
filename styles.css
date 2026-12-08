@@ -215,3 +215,30 @@ a.lahza-dropped {
 	outline-offset: -2px;
 	border-radius: 2px;
 }
+
+/* Open to-dos on a project page. */
+.lahza-todos-note {
+	margin: 0.9em 0 0.2em;
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+.lahza-todos-note:first-child {
+	margin-top: 0;
+}
+.lahza-todos ul.contains-task-list {
+	margin: 0;
+}
+.lahza-todos .lahza-todos-text {
+	cursor: pointer;
+}
+.lahza-todos .lahza-todos-text:hover {
+	text-decoration: underline;
+	text-decoration-color: var(--text-faint);
+}
+.lahza-todos li.is-ticked {
+	opacity: 0.4;
+	text-decoration: line-through;
+}
+.lahza-todos-empty {
+	color: var(--text-faint);
+}

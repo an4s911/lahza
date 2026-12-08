@@ -143,13 +143,23 @@ export class SelectionActions {
 	}
 
 	/** Makes decision notes from whole lines of the open note. */
-	async decisionsFrom(lines: string[]): Promise<void> {
-		const view = this.plugin.app.workspace.getActiveViewOfType(MarkdownView);
-		const cm = this.cm(view);
-		if (!view?.file || !cm) return;
-		const text = cm.state.doc.toString();
-		const found = lines.map((line) => ({ from: text.indexOf(line), to: text.indexOf(line) + line.length, text: line })).filter((p) => p.from >= 0);
-		await this.decision({ cm, file: view.file, pieces: found });
+	/** Decision notes for what the AI found. The note itself isn't changed; each decision links back to it. */
+	async decisionNotes(file: TFile, decisions: string[]): Promise<void> {
+		const { notes, app } = this.plugin;
+		const kind = this.kind("Decision");
+		if (!kind) return void new Notice("No note kind has the Decision category.");
+		const about = await this.about({ file });
+		const source = app.metadataCache.fileToLinktext(file, "");
+		let made = 0;
+		for (const text of decisions) {
+			const wanted = cleanTitle(capital(plain(text)), 120);
+			if (!wanted || notes.pages("Decision").some((p) => p.file.basename.toLowerCase() === wanted.toLowerCase())) continue;
+			const name = notes.freeName(wanted);
+			const content = await notes.content(kind.template, name, about({ text, from: 0, to: 0 } as Piece));
+			await notes.create(notes.path(kind.folder, name), content.replace(/^Decided in[ 	]*$/m, () => `Decided in [[${source}]]`));
+			made++;
+		}
+		new Notice(made === 1 ? "Decision note made." : `${made} decision notes made.`);
 	}
 
 	// ---- Helpers ---------------------------------------------------------
@@ -176,7 +186,7 @@ export class SelectionActions {
 	}
 
 	/** Properties for a decision: the note's people and projects, and those linked in the line itself. */
-	private async about({ file }: Target): Promise<(piece: Piece) => Record<string, unknown>> {
+	private async about({ file }: { file: TFile }): Promise<(piece: Piece) => Record<string, unknown>> {
 		const { notes, app } = this.plugin;
 		const day = notes.date(file).slice(0, 10) || formatDate(new Date());
 		const isPerson = (f: TFile) => notes.inCategory(f, "Person");

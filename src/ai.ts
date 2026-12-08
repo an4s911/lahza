@@ -28,6 +28,8 @@ export async function chat(
 			temperature: 0.2,
 			max_tokens: maxTokens,
 			response_format: { type: "json_object" },
+			// Answers straight away, as the models were tested; thinking first can use up the reply's length.
+			reasoning: { enabled: false },
 			// Only route to providers that neither train on nor retain prompts.
 			provider: { data_collection: "deny", zdr: true },
 		}),

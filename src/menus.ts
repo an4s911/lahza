@@ -1,4 +1,4 @@
-import { type App, Modal, Setting, SuggestModal, type TFile } from "obsidian";
+import { type App, Modal, Setting, SuggestModal, type TFile, type ToggleComponent } from "obsidian";
 import type { NoteKind } from "./settings.ts";
 
 /** One key picks the kind of note; Enter gives a plain one. */
@@ -77,28 +77,40 @@ export class PageMenu extends SuggestModal<TFile | string> {
 }
 
 /** Lines to turn into decisions, each with a switch. */
-export class DecisionMenu extends Modal {
-	private lines: string[];
-	private run: (lines: string[]) => void;
+/** AI suggestions to pick from, all on to start with. */
+export class PickMenu extends Modal {
+	private title: string;
+	private items: string[];
+	private action: string;
+	private run: (items: string[]) => void;
 
-	constructor(app: App, lines: string[], run: (lines: string[]) => void) {
+	constructor(app: App, title: string, items: string[], action: string, run: (items: string[]) => void) {
 		super(app);
-		this.lines = lines;
+		this.title = title;
+		this.items = items;
+		this.action = action;
 		this.run = run;
 	}
 
 	onOpen(): void {
-		const chosen = new Set(this.lines);
-		this.setTitle("Decisions in this note");
-		for (const line of this.lines) {
-			new Setting(this.contentEl)
-				.setName(line)
-				.addToggle((t) => t.setValue(true).onChange((on) => (on ? chosen.add(line) : chosen.delete(line))));
+		const chosen = new Set(this.items);
+		const toggles: ToggleComponent[] = [];
+		this.setTitle(this.title);
+		const all = (on: boolean) => toggles.forEach((t) => t.setValue(on));
+		new Setting(this.contentEl)
+			.setDesc("Found by the AI. Turn off the ones you don't want.")
+			.addButton((b) => b.setButtonText("Select all").onClick(() => all(true)))
+			.addButton((b) => b.setButtonText("Unselect all").onClick(() => all(false)));
+		for (const item of this.items) {
+			new Setting(this.contentEl).setName(item).addToggle((t) => {
+				toggles.push(t);
+				t.setValue(true).onChange((on) => (on ? chosen.add(item) : chosen.delete(item)));
+			});
 		}
-		new Setting(this.contentEl).setDesc("Found by the AI. Turn off any that are not decisions.").addButton((b) => {
-			b.setButtonText("Make decision notes").setCta().onClick(() => {
+		new Setting(this.contentEl).addButton((b) => {
+			b.setButtonText(this.action).setCta().onClick(() => {
 				this.close();
-				this.run(this.lines.filter((l) => chosen.has(l)));
+				this.run(this.items.filter((i) => chosen.has(i)));
 			});
 			window.setTimeout(() => b.buttonEl.focus(), 0);
 		});

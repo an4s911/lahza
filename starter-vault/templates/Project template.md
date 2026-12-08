@@ -11,6 +11,11 @@ modified: "{{date}}T{{time}}"
 
 ![[Meeting.base#Topic]]
 
+## Open to-dos
+
+```lahza-todos
+```
+
 ## Decisions
 
 ![[Decision.base#Topic]]

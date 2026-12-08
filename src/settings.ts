@@ -35,8 +35,31 @@ export interface LahzaSettings {
 	firstWordsTitle: boolean;
 	/** OpenRouter. AI runs only when you press its key. */
 	apiKey: string;
+	/** The model a task uses when it has none of its own. */
 	model: string;
+	/** A model for each AI task. Empty: the model above. */
+	models: Record<AiTask, string>;
 }
+
+export type AiTask = "titles" | "projects" | "kinds" | "decisions" | "todos";
+
+export const AI_TASKS: [AiTask, string, string][] = [
+	["titles", "Titles and summaries", "AI: title and summary for this note."],
+	["projects", "Projects", "AI: suggest a project for this note."],
+	["kinds", "Note kinds", "Suggestions in Sort notes without a category."],
+	["decisions", "Decisions", "Find decisions in this note."],
+	["todos", "To-dos", "Find to-dos in this note."],
+];
+
+/** Models offered in the lists. Any other OpenRouter model ID works too. */
+export const MODELS: Record<string, string> = {
+	"mistralai/mistral-small-3.2-24b-instruct": "Mistral Small 3.2",
+	"deepseek/deepseek-v4.1-flash-1017": "DeepSeek V4.1 Flash",
+	"qwen/qwen4-35b-a3b": "Qwen4 35B",
+	"openai/gpt-6-luna": "GPT-6 Luna",
+	"thinkingmachines/inkling-2-mini": "Inkling 2 Mini",
+	"anthropic/claude-haiku-5.5": "Claude Haiku 5.5",
+};
 
 export const DEFAULT_SETTINGS: LahzaSettings = {
 	vimEscape: "jk, kj",
@@ -51,6 +74,7 @@ export const DEFAULT_SETTINGS: LahzaSettings = {
 	firstWordsTitle: true,
 	apiKey: "",
 	model: "mistralai/mistral-small-3.2-24b-instruct",
+	models: { titles: "", projects: "", kinds: "", decisions: "", todos: "" },
 };
 
 export class LahzaSettingTab extends PluginSettingTab {
@@ -59,6 +83,32 @@ export class LahzaSettingTab extends PluginSettingTab {
 	constructor(app: App, plugin: LahzaPlugin) {
 		super(app, plugin);
 		this.plugin = plugin;
+	}
+
+	/** A list of models, with "Other" for any OpenRouter model ID. */
+	private modelSetting(el: HTMLElement, name: string, desc: string, value: string, optional: boolean, set: (id: string) => void): void {
+		const setting = new Setting(el).setName(name).setDesc(desc);
+		const known = value === "" ? optional : value in MODELS;
+		let other: HTMLInputElement | null = null;
+		const save = async (id: string) => {
+			set(id.trim());
+			await this.plugin.saveSettings();
+		};
+		setting.addDropdown((d) => {
+			if (optional) d.addOption("", "Same as AI model");
+			d.addOptions(MODELS).addOption("other", "Other…");
+			d.setValue(known ? value : "other").onChange(async (choice) => {
+				if (other) other.toggle(choice === "other");
+				if (choice === "other") return other?.focus();
+				if (other) other.value = "";
+				await save(choice);
+			});
+		});
+		setting.addText((t) => {
+			other = t.inputEl;
+			t.setPlaceholder("OpenRouter model ID").setValue(known ? "" : value).onChange(save);
+			other.toggle(!known);
+		});
 	}
 
 	display(): void {
@@ -72,27 +122,6 @@ export class LahzaSettingTab extends PluginSettingTab {
 			.addToggle((t) =>
 				t.setValue(settings.firstWordsTitle).onChange(async (on) => {
 					settings.firstWordsTitle = on;
-					await this.plugin.saveSettings();
-				}),
-			);
-
-		new Setting(containerEl)
-			.setName("OpenRouter API key")
-			.setDesc("For the AI commands. AI runs only when you press its key.")
-			.addText((text) => {
-				text.inputEl.type = "password";
-				text.setValue(settings.apiKey).onChange(async (value) => {
-					settings.apiKey = value.trim();
-					await this.plugin.saveSettings();
-				});
-			});
-
-		new Setting(containerEl)
-			.setName("AI model")
-			.setDesc("OpenRouter model ID. Requests only use providers that don't train on or keep prompts.")
-			.addText((text) =>
-				text.setPlaceholder(DEFAULT_SETTINGS.model).setValue(settings.model).onChange(async (value) => {
-					settings.model = value.trim() || DEFAULT_SETTINGS.model;
 					await this.plugin.saveSettings();
 				}),
 			);
@@ -136,5 +165,25 @@ export class LahzaSettingTab extends PluginSettingTab {
 						this.plugin.applyMathResults();
 					}),
 			);
+
+		new Setting(containerEl).setName("AI").setDesc("AI runs only when you press its key. Requests only use providers that don't train on or keep prompts.").setHeading();
+
+		new Setting(containerEl)
+			.setName("OpenRouter API key")
+			.setDesc("For the AI commands.")
+			.addText((text) => {
+				text.inputEl.type = "password";
+				text.setValue(settings.apiKey).onChange(async (value) => {
+					settings.apiKey = value.trim();
+					await this.plugin.saveSettings();
+				});
+			});
+
+		this.modelSetting(containerEl, "AI model", "Used by every AI task below that has no model of its own.", settings.model, false, (id) => (settings.model = id || DEFAULT_SETTINGS.model));
+
+		new Setting(containerEl).setName("Model for each task").setDesc("Pick a model per task, or leave it on the AI model.").setHeading();
+		for (const [task, name, desc] of AI_TASKS) {
+			this.modelSetting(containerEl, name, desc, settings.models[task], true, (id) => (settings.models[task] = id));
+		}
 	}
 }
