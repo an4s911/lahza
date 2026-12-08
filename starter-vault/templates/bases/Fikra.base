@@ -1,6 +1,6 @@
 filters:
   and:
-    - tags.contains("0🌲")
+    - categories.contains(link("Fikra"))
     - '!file.inFolder("templates")'
 properties:
   file.name:
