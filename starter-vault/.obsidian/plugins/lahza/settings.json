@@ -47,7 +47,7 @@
 			"name": "Study Note",
 			"template": "Study Note template",
 			"folder": "",
-			"date": "",
+			"date": "time",
 			"category": "Study Note"
 		},
 		{
