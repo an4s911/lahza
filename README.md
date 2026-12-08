@@ -9,6 +9,7 @@ It works on desktop and mobile. A few commands use AI through [OpenRouter](https
 - **New note.** Pick a kind with one key, or Enter for a plain note. The note is made from that kind's template, with `created` and `modified` properties. Notes with a date in their kind are named after the day (`6th Dec 2026` or `6th Dec 2026 1621`).
 - **New note for…** Pick a book, course or project (or one of its people), and the new note links to it and to its people. You can also make a new page from the same menu, or type a category, such as "Study Note", for a note that isn't for anything.
 - **Set what kind of note this is.** Turns the open note into a kind: adds its category and the template's properties. Also a button at the top of each note.
+- **Set the person.** Adds a person to the open note's `people`, without typing anything in the note. Also a button at the top of each note.
 - **Selected text becomes** a decision, a to-do, or a link to a person, project or note. Use the commands, the right-click menu, or, in vim mode, Space then `d`, `t`, `n`, `j` or `l`.
 - **This week's to-dos.** One note per week, from a template. Ticked to-dos move below the open ones.
 - **Decisions.** Links to a decision marked `no longer needed` are crossed out.
@@ -61,7 +62,7 @@ Lahza isn't in Obsidian's community plugin list yet, so install it by hand:
 | Find decisions in this note | Suggests lines that are decisions. |
 | Sort notes without a category | Goes through notes with no category, tag or topic, with a suggested kind for each. |
 
-The plugin doesn't set any hotkeys. Bind the ones you use under **Settings → Hotkeys**, for example "New note for…" to Ctrl/Cmd+N "Set what kind of note this is" to Alt+T and "Person: set for this note" to Alt+P.
+The plugin doesn't set any hotkeys. Bind the ones you use under **Settings → Hotkeys**, for example "New note for…" to Ctrl/Cmd+N, "Set what kind of note this is" to Alt+T and "Person: set for this note" to Alt+P.
 
 ## Settings
 

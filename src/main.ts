@@ -118,7 +118,7 @@ export default class LahzaPlugin extends Plugin {
 		// To put in the note while typing; also what "/" shows with Slash commands on.
 		this.addCommand({ id: "insert-person", name: "Person: link one here", icon: "user", editorCallback: () => insertPage(this, "Person", "people") });
 		this.addCommand({ id: "insert-project", name: "Project: link one here", icon: "briefcase", editorCallback: () => insertPage(this, "Project", "topics") });
-		this.addCommand({ id: "set-person", name: "Person: set for this note", icon: "user-check", callback: () => setPage(this, "Person", "people") });
+		this.addCommand({ id: "set-person", name: "Person: set for this note", icon: "user-plus", callback: () => setPage(this, "Person", "people") });
 		for (const [id, word] of [["today", "today"], ["tomorrow", "tomorrow"], ["yesterday", "yesterday"]] as const) {
 			this.addCommand({
 				id: `date-${id}`,
@@ -253,10 +253,11 @@ export default class LahzaPlugin extends Plugin {
 			const view = leaf.view;
 			if (!(view instanceof MarkdownView) || this.withHeaderButton.has(view)) continue;
 			this.withHeaderButton.add(view);
+			const person = view.addAction("user-plus", "Person: set for this note", () => setPage(this, "Person", "people"));
 			const button = view.addAction("shapes", "Set what kind of note this is", () =>
 				(this.app as any).commands.executeCommandById(`${this.manifest.id}:set-kind`),
 			);
-			this.register(() => button.remove());
+			this.register(() => (button.remove(), person.remove()));
 		}
 	}
 
