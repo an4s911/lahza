@@ -70,10 +70,16 @@ export class ContextMenu extends SuggestModal<Row> {
 		const rows: Row[] = [];
 		if (!query.trim() && !this.owner) rows.push({ type: "plain" });
 		rows.push(...found);
-		// Only when nothing is typed, or the search is for it.
-		if (!this.owner && rank(query, [0], () => "Content note video podcast article youtube link").length) rows.push({ type: "content" });
 		const typed = query.trim().toLowerCase();
-		const exact = this.entries.some((e) => e.name.toLowerCase() === typed) || this.host.kinds().some((k) => k.name.toLowerCase() === typed);
+		// Only when nothing is typed, or the search is for it; first when its name is typed.
+		if (!this.owner && rank(query, [0], () => "Content note video podcast article youtube link").length) {
+			if (typed && "content note".startsWith(typed)) rows.unshift({ type: "content" });
+			else rows.push({ type: "content" });
+		}
+		const exact =
+			this.entries.some((e) => e.name.toLowerCase() === typed) ||
+			this.host.kinds().some((k) => k.name.toLowerCase() === typed) ||
+			(!this.owner && (typed === "content" || typed === "content note"));
 		if (query.trim() && !exact) rows.push({ type: "create", name: query.trim() });
 		return rows;
 	}
