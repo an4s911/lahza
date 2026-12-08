@@ -1,4 +1,4 @@
-// Ctrl+N: "New note for…". Picks a book, course or project, or makes a new one.
+// Ctrl+N: "New note for…". Picks a book, course or project, makes a new one, or a note of a category.
 
 import { type App, Modal, prepareFuzzySearch, Setting, SuggestModal, type TFile } from "obsidian";
 import { asLinks, CATEGORY, type ContextPage, contextEntries, courseName, type Entry, ME, narrowTo } from "./contexts.ts";
@@ -10,6 +10,7 @@ type Row =
 	| { type: "plain" }
 	| { type: "content" }
 	| { type: "create"; name: string }
+	| { type: "kind"; kind: NoteKind }
 	| Entry;
 
 /** Fuzzy match on the search text: letters in order, gaps allowed. Best first. */
@@ -62,14 +63,17 @@ export class ContextMenu extends SuggestModal<Row> {
 	}
 
 	getSuggestions(query: string): Row[] {
-		const pool = this.owner ? narrowTo(this.entries, this.owner) : this.entries;
-		const found = rank(query, pool, (e) => e.search);
+		const pool: Row[] = this.owner ? narrowTo(this.entries, this.owner) : this.entries;
+		// Typed: the categories too, such as "Study Note" for a note that isn't for anything.
+		const kinds: Row[] = query.trim() && !this.owner ? this.host.kinds().map((kind) => ({ type: "kind", kind })) : [];
+		const found = rank(query, [...pool, ...kinds], (r) => (r.type === "kind" ? r.kind.name : (r as Entry).search));
 		const rows: Row[] = [];
 		if (!query.trim() && !this.owner) rows.push({ type: "plain" });
 		rows.push(...found);
 		// Only when nothing is typed, or the search is for it.
 		if (!this.owner && rank(query, [0], () => "Content note video podcast article youtube link").length) rows.push({ type: "content" });
-		const exact = this.entries.some((e) => e.name.toLowerCase() === query.trim().toLowerCase());
+		const typed = query.trim().toLowerCase();
+		const exact = this.entries.some((e) => e.name.toLowerCase() === typed) || this.host.kinds().some((k) => k.name.toLowerCase() === typed);
 		if (query.trim() && !exact) rows.push({ type: "create", name: query.trim() });
 		return rows;
 	}
@@ -81,6 +85,7 @@ export class ContextMenu extends SuggestModal<Row> {
 		if (row.type === "plain") (name.setText("Plain note"), detail.setText("No book, course or project"));
 		else if (row.type === "content") (name.setText("Content note"), detail.setText("A video, podcast or article, with its link"));
 		else if (row.type === "create") (name.setText(`Create "${row.name}"…`), detail.setText("A new book, course, project, person or company"));
+		else if (row.type === "kind") (name.setText(row.kind.name), detail.setText(row.kind.category ? "Category" : "Note"));
 		else (name.setText(row.name), detail.setText(row.type === "narrow" ? `${row.detail} · Tab to see them` : row.detail));
 	}
 
@@ -89,6 +94,7 @@ export class ContextMenu extends SuggestModal<Row> {
 		if (row.type === "plain") host.run(host.startNote({}));
 		else if (row.type === "content") host.run(host.startContent());
 		else if (row.type === "create") host.create(row.name);
+		else if (row.type === "kind") host.run(host.startKind(row.kind));
 		else if (row.type === "narrow") window.setTimeout(() => new ContextMenu(this.app, host).openFor(row.name), 0);
 		else host.run(host.startNote(asLinks(row.properties)));
 	}
@@ -102,6 +108,9 @@ export class ContextMenu extends SuggestModal<Row> {
 /** What the menu needs from the plugin. */
 export interface ContextHost {
 	entries(): Entry[];
+	/** Note kinds to offer as categories; the content kind has its own row. */
+	kinds(): NoteKind[];
+	startKind(kind: NoteKind): Promise<void>;
 	startNote(properties: Record<string, unknown>): Promise<void>;
 	startContent(): Promise<void>;
 	create(name: string): void;

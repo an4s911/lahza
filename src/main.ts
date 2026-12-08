@@ -12,7 +12,7 @@ import { CATEGORY, type ContextPage, contextEntries } from "./contexts.ts";
 import { cleanTitle, formatDateTime } from "./naming.ts";
 import { Notes } from "./notes.ts";
 import { RELATED, RelatedView } from "./related.ts";
-import { DayMenu, insertDay, insertPage, insertTime, RelatedMenu } from "./inNote.ts";
+import { DayMenu, insertDay, insertPage, insertTime, RelatedMenu, setPage } from "./inNote.ts";
 import { dayFrom } from "./dateQuery.ts";
 import { DEFAULT_SETTINGS, type LahzaSettings, LahzaSettingTab } from "./settings.ts";
 import { plain } from "./selection.ts";
@@ -118,6 +118,7 @@ export default class LahzaPlugin extends Plugin {
 		// To put in the note while typing; also what "/" shows with Slash commands on.
 		this.addCommand({ id: "insert-person", name: "Person: link one here", icon: "user", editorCallback: () => insertPage(this, "Person", "people") });
 		this.addCommand({ id: "insert-project", name: "Project: link one here", icon: "briefcase", editorCallback: () => insertPage(this, "Project", "topics") });
+		this.addCommand({ id: "set-person", name: "Person: set for this note", icon: "user-check", callback: () => setPage(this, "Person", "people") });
 		for (const [id, word] of [["today", "today"], ["tomorrow", "tomorrow"], ["yesterday", "yesterday"]] as const) {
 			this.addCommand({
 				id: `date-${id}`,
@@ -297,6 +298,8 @@ export default class LahzaPlugin extends Plugin {
 		return {
 			entries: () => this.contextEntries(),
 			startNote: (p) => this.startPlain(p),
+			kinds: () => this.settings.kinds.filter((k) => k.category !== "Content"),
+			startKind: (kind) => this.notes.start(kind),
 			startContent: async () => {
 				const kind = this.settings.kinds.find((k) => k.category === "Content");
 				if (!kind) throw new Error("No Content kind in the settings");

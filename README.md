@@ -7,7 +7,7 @@ It works on desktop and mobile. A few commands use AI through [OpenRouter](https
 ## What it does
 
 - **New note.** Pick a kind with one key, or Enter for a plain note. The note is made from that kind's template, with `created` and `modified` properties. Notes with a date in their kind are named after the day (`6th Dec 2026` or `6th Dec 2026 1621`).
-- **New note for…** Pick a book, course or project (or one of its people), and the new note links to it and to its people. You can also make a new page from the same menu.
+- **New note for…** Pick a book, course or project (or one of its people), and the new note links to it and to its people. You can also make a new page from the same menu, or type a category, such as "Study Note", for a note that isn't for anything.
 - **Set what kind of note this is.** Turns the open note into a kind: adds its category and the template's properties. Also a button at the top of each note.
 - **Selected text becomes** a decision, a to-do, or a link to a person, project or note. Use the commands, the right-click menu, or, in vim mode, Space then `d`, `t`, `n`, `j` or `l`.
 - **This week's to-dos.** One note per week, from a template. Ticked to-dos move below the open ones.
@@ -45,13 +45,14 @@ Lahza isn't in Obsidian's community plugin list yet, so install it by hand:
 | Command | What it does |
 | --- | --- |
 | New note | Pick a kind with one key; Enter gives a plain note. |
-| New note for… | A note for a book, course or project, linked to it and its people. |
+| New note for… | A note for a book, course or project, linked to it and its people; or a note of a category you type. |
 | Set what kind of note this is | Give the open note a kind. |
 | New book / New course / New project | A new page of that kind. |
 | Decision / Todo / Link… from the selected text | Turn the selection into a decision, a to-do or a link. |
 | Open this week's to-dos | The week's to-do note, made from its template if needed. |
 | Show related notes | The related notes list in the right sidebar. |
 | Person / Project: link one here | Put a link to a person or project at the cursor. |
+| Person: set for this note | Add a person to the note's `people`, without typing anything in the note. |
 | Date: today / tomorrow / yesterday / pick a day… | Put a date at the cursor. |
 | Now: date and time | Put the date and time at the cursor. |
 | Related: link a related note here | Pick from the related notes and link it. |
@@ -60,7 +61,7 @@ Lahza isn't in Obsidian's community plugin list yet, so install it by hand:
 | Find decisions in this note | Suggests lines that are decisions. |
 | Sort notes without a category | Goes through notes with no category, tag or topic, with a suggested kind for each. |
 
-The plugin doesn't set any hotkeys. Bind the ones you use under **Settings → Hotkeys**, for example "New note for…" to Ctrl/Cmd+N and "Set what kind of note this is" to Alt+T.
+The plugin doesn't set any hotkeys. Bind the ones you use under **Settings → Hotkeys**, for example "New note for…" to Ctrl/Cmd+N "Set what kind of note this is" to Alt+T and "Person: set for this note" to Alt+P.
 
 ## Settings
 

@@ -17,9 +17,27 @@ function editorOf(app: App): { editor: Editor; file: TFile } | null {
 
 /** Puts a link to a person or project at the cursor and adds it to the note's property. */
 export function insertPage(plugin: LahzaPlugin, category: string, property: string): void {
-	const { app, notes, settings } = plugin;
-	const here = editorOf(app);
+	const here = editorOf(plugin.app);
 	if (!here) return;
+	pickPage(plugin, category, property, here.file, (link) => {
+		here.editor.replaceSelection(link);
+		here.editor.focus();
+	});
+}
+
+/** Adds a person or project to the open note's property, and types nothing. */
+export function setPage(plugin: LahzaPlugin, category: string, property: string): void {
+	const file = plugin.app.workspace.getActiveFile();
+	if (!file || file.extension !== "md") return void new Notice("Open a note first.");
+	pickPage(plugin, category, property, file, (_link, name) => {
+		new Notice(`${name} added to ${property}.`);
+		editorOf(plugin.app)?.editor.focus();
+	});
+}
+
+/** Picks a page of this category, or makes a new one, and adds its link to the note's property. */
+function pickPage(plugin: LahzaPlugin, category: string, property: string, file: TFile, then: (link: string, name: string) => void): void {
+	const { app, notes, settings } = plugin;
 	const kind = settings.kinds.find((k) => k.category === category);
 	const pages = notes.pages(category).map((p) => p.file).sort((a, b) => a.basename.localeCompare(b.basename));
 	const menu = new PageMenu(app, pages, "", `New ${category.toLowerCase()}`, (page) => {
@@ -33,13 +51,12 @@ export function insertPage(plugin: LahzaPlugin, category: string, property: stri
 				new Notice(`New ${category.toLowerCase()}: ${name}`);
 			}
 			const link = `[[${name}]]`;
-			await app.fileManager.processFrontMatter(here.file, (fm) => {
+			await app.fileManager.processFrontMatter(file, (fm) => {
 				const list: unknown[] = Array.isArray(fm[property]) ? fm[property] : fm[property] ? [fm[property]] : [];
 				if (!list.some((v) => String(v).toLowerCase() === link.toLowerCase())) list.push(link);
 				fm[property] = list;
 			});
-			here.editor.replaceSelection(link);
-			here.editor.focus();
+			then(link, name);
 		})().catch((e) => notes.report(e));
 	});
 	menu.setPlaceholder(`${category}…`);
