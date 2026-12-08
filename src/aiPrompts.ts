@@ -13,7 +13,7 @@ const system = (lines: string[]): ChatMessage => ({ role: "system", content: lin
 export function titleMessages(body: string): ChatMessage[] {
 	return [
 		system([
-			"You name and summarize short personal notes (meeting notes, ideas, study notes, lists).",
+			"You name and describe short personal notes (meeting notes, ideas, study notes, lists).",
 			'Reply with JSON only: {"title": string, "description": string}.',
 			"title: 2-6 words, specific (people, projects or topics in the note), no date, no quotes, no trailing punctuation. Only the first letter capital, except names.",
 			"description: one plain sentence, at most 20 words, saying what the note is about.",

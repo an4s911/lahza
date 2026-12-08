@@ -20,7 +20,7 @@ It works on desktop and mobile. A few commands use AI through [OpenRouter](https
 - **New tab page** with buttons for "New note for…", today's daily note, this week's to-dos and the Categories page.
 - **Math in notes.** Variables, live results and answers after `=`. See [Math](#math).
 - **Vim extras.** `jk` / `kj` to leave insert mode (configurable), `o`/`O` continue lists, fold keys (`za`, `zc`, `zo`, `zM`, `zR`), Space `y`/`p` for the system clipboard, vim keys in the note title, `k` from the first line into the properties and title, and `j`/`k` through properties and table rows.
-- **AI, only when you ask:** a title and one-line summary for a note, a suggested project, the decisions and to-dos in a note, and a kind for each note that has none. Each can use its own model. When you find decisions or to-dos, you pick which to keep; running it again on the same note leaves out the ones you already have.
+- **AI, only when you ask:** a title and a one-line description for a note, together or one at a time, a suggested project, the decisions and to-dos in a note, and a kind for each note that has none. Each can use its own model. When you find decisions or to-dos, you pick which to keep; running it again on the same note leaves out the ones you already have.
 
 ## Starter vault
 
@@ -58,7 +58,9 @@ Lahza isn't in Obsidian's community plugin list yet, so install it by hand:
 | Date: today / tomorrow / yesterday / pick a day… | Put a date at the cursor. |
 | Now: date and time | Put the date and time at the cursor. |
 | Related: link a related note here | Pick from the related notes and link it. |
-| AI: title and summary for this note | Name the note and fill its `description`. |
+| AI: title and description for this note | Name the note and fill its `description`. |
+| AI: title for this note | Only name the note. |
+| AI: description for this note | Only fill its `description`. |
 | AI: suggest a project for this note | Suggests projects; the one you pick goes in `topics`. |
 | Find decisions in this note | Suggests decisions, in short sentences. Each one you keep becomes a decision note that links back. |
 | Find to-dos in this note | Suggests to-dos. The ones you keep go under `## To-dos` at the end of the note. |
@@ -76,7 +78,7 @@ The plugin doesn't set any hotkeys. Bind the ones you use under **Settings → H
 | Math results | Suggest | Suggest, Insert (add answers right away) or Off. |
 | OpenRouter API key | empty | Only for the AI commands. |
 | AI model | `mistralai/mistral-small-3.2-24b-instruct` | Pick from the list, or Other for any OpenRouter model ID. |
-| Model for each task | Same as AI model | Titles and summaries, projects, note kinds, decisions and to-dos can each use a different model. |
+| Model for each task | Same as AI model | Titles and descriptions, projects, note kinds, decisions and to-dos can each use a different model. |
 
 Settings are kept in two files next to the plugin. `settings.json` holds the note kinds and everything else, and syncs with the vault. `data.json` holds only the API key, so keep it out of sync.
 

@@ -44,7 +44,7 @@ export interface LahzaSettings {
 export type AiTask = "titles" | "projects" | "kinds" | "decisions" | "todos";
 
 export const AI_TASKS: [AiTask, string, string][] = [
-	["titles", "Titles and summaries", "AI: title and summary for this note."],
+	["titles", "Titles and descriptions", "The title and description commands."],
 	["projects", "Projects", "AI: suggest a project for this note."],
 	["kinds", "Note kinds", "Suggestions in Sort notes without a category."],
 	["decisions", "Decisions", "Find decisions in this note."],

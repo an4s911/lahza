@@ -73,7 +73,9 @@ export default class LahzaPlugin extends Plugin {
 		for (const category of [CATEGORY.book, CATEGORY.course, CATEGORY.project]) {
 			this.addCommand({ id: `new-${category.toLowerCase()}`, name: `New ${category.toLowerCase()}`, icon: "file-plus", callback: () => this.creator.ask(category) });
 		}
-		this.addCommand({ id: "ai-title", name: "AI: title and summary for this note", icon: "sparkles", callback: () => this.run(this.aiTitle()) });
+		this.addCommand({ id: "ai-title", name: "AI: title and description for this note", icon: "sparkles", callback: () => this.run(this.aiTitle("both")) });
+		this.addCommand({ id: "ai-title-only", name: "AI: title for this note", icon: "sparkles", callback: () => this.run(this.aiTitle("title")) });
+		this.addCommand({ id: "ai-description", name: "AI: description for this note", icon: "sparkles", callback: () => this.run(this.aiTitle("description")) });
 		this.addCommand({ id: "ai-project", name: "AI: suggest a project for this note", icon: "briefcase", callback: () => this.run(this.aiProject()) });
 		this.addCommand({ id: "week", name: "Open this week's to-dos", icon: "calendar-check", callback: () => this.run(this.openWeek()) });
 		this.addCommand({ id: "sort", name: "Sort notes without a category", icon: "inbox", callback: () => this.run(this.sortNotes()) });
@@ -146,7 +148,7 @@ export default class LahzaPlugin extends Plugin {
 		const ribbon: [string, string, string][] = [
 			["file-plus", "New note for…", "new-note-for"],
 			["calendar-check", "This week's to-dos", "week"],
-			["sparkles", "AI: title and summary", "ai-title"],
+			["sparkles", "AI: title and description", "ai-title"],
 			["gavel", "Find decisions", "find-decisions"],
 			["list-todo", "Find to-dos", "find-todos"],
 			["network", "Related notes", "related"],
@@ -464,16 +466,20 @@ export default class LahzaPlugin extends Plugin {
 		return false;
 	}
 
-	/** A title and a one-line summary. The day stays at the start of a name that has one. */
-	private async aiTitle(): Promise<void> {
+	/** A title, a one-line description, or both. The day stays at the start of a name that has one. */
+	private async aiTitle(what: "title" | "description" | "both"): Promise<void> {
 		const file = this.app.workspace.getActiveFile();
 		if (!file || !this.notes.isNote(file)) return;
 		const body = this.body(await this.app.vault.cachedRead(file));
 		if (!this.sendable(body)) return;
-		new Notice("Asking the AI for a title…");
+		new Notice(what === "description" ? "Asking the AI for a description…" : "Asking the AI for a title…");
 		const result = readTitle(await this.ask("titles", titleMessages(body), 200));
 		if (!result) throw new Error("The AI gave no title.");
-		if (result.description) await this.app.fileManager.processFrontMatter(file, (fm) => (fm.description = result.description));
+		if (what !== "title") {
+			if (!result.description) throw new Error("The AI gave no description.");
+			await this.app.fileManager.processFrontMatter(file, (fm) => (fm.description = result.description));
+			if (what === "description") return void new Notice(`Description: ${result.description}`);
+		}
 		const day = /^\d{1,2}(?:st|nd|rd|th) [A-Z][a-z]{2} \d{4}/.exec(file.basename)?.[0];
 		const title = cleanTitle(day ? `${day} ${result.title}` : result.title);
 		if (title && title !== file.basename) {
