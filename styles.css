@@ -71,16 +71,14 @@ body .markdown-source-view .cm-tooltip-autocomplete .cm-completionDetail {
 	margin-left: var(--size-4-2);
 }
 
-/* Dates in properties and tables: our text on top, the real field when it's being edited. */
+/* Dates in properties and tables: our text takes the space, with the real field over it, unseen.
+   While the field is being edited, it shows and our text hides. */
 :has(> .lahza-date) {
 	position: relative;
 }
 
 .lahza-date {
-	position: absolute;
-	inset-inline-start: var(--size-4-2);
-	top: 50%;
-	transform: translateY(-50%);
+	padding-inline-start: var(--size-4-2);
 	pointer-events: none;
 	white-space: nowrap;
 	font-size: var(--metadata-input-font-size, inherit);
@@ -91,7 +89,16 @@ body .markdown-source-view .cm-tooltip-autocomplete .cm-completionDetail {
 }
 
 .lahza-date-input:not(:focus) {
+	position: absolute;
+	inset: 0;
+	width: 100%;
 	opacity: 0;
+}
+
+/* The daily note link stays clickable above the field. */
+:has(> .lahza-date) > .clickable-icon {
+	position: relative;
+	z-index: 1;
 }
 
 /* The note title in vim's normal mode: the selected character is the cursor. */
