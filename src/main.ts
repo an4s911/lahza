@@ -10,6 +10,7 @@ import { ConfirmMenu, KindMenu, PickMenu, SortMenu, type Sorting } from "./menus
 import { ContextMenu, Creator, type ContextHost } from "./contextMenu.ts";
 import { CATEGORY, type ContextPage, contextEntries } from "./contexts.ts";
 import { cleanTitle, formatDateTime } from "./naming.ts";
+import { CoursePairs } from "./coursePairs.ts";
 import { Notes } from "./notes.ts";
 import { RELATED, RelatedView } from "./related.ts";
 import { DayMenu, insertDay, insertPage, insertTime, RelatedMenu, setPage } from "./inNote.ts";
@@ -33,6 +34,7 @@ const LEAVE_DELAY_MS = 2000;
 export default class LahzaPlugin extends Plugin {
 	settings: LahzaSettings = { ...DEFAULT_SETTINGS };
 	notes = new Notes(this.app, () => this.settings);
+	pairs = new CoursePairs(this.app, this.notes);
 	private actions = new SelectionActions(this);
 	private creator = new Creator(this.app, this.notes, () => this.settings, (p) => this.startPlain(p));
 	private currentPath: string | null = null;
@@ -69,6 +71,12 @@ export default class LahzaPlugin extends Plugin {
 				if (!file) return new Notice("Open a note first.");
 				new KindMenu(this.app, this.settings.kinds, null, (kind) => this.run(this.notes.setKind(file, kind)), `"${file.basename}" is a…`).open();
 			},
+		});
+		this.addCommand({
+			id: "course-name",
+			name: "Course: name it after its book and teacher",
+			icon: "pencil",
+			callback: () => this.run(this.pairs.restore(this.app.workspace.getActiveFile())),
 		});
 		for (const category of [CATEGORY.book, CATEGORY.course, CATEGORY.project]) {
 			this.addCommand({ id: `new-${category.toLowerCase()}`, name: `New ${category.toLowerCase()}`, icon: "file-plus", callback: () => this.creator.ask(category) });
@@ -159,6 +167,9 @@ export default class LahzaPlugin extends Plugin {
 		}
 
 		this.app.workspace.onLayoutReady(() => {
+			this.pairs.start();
+			this.registerEvent(this.app.metadataCache.on("changed", (file) => this.run(this.pairs.changed(file))));
+			this.registerEvent(this.app.vault.on("rename", (file, oldPath) => file instanceof TFile && this.pairs.renamed(file, oldPath)));
 			this.addHeaderButtons();
 			this.decorateEmptyTabs();
 			this.registerEvent(this.app.workspace.on("layout-change", () => {

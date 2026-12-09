@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { asLinks, type ContextPage, contextEntries, courseName, narrowTo } from "../src/contexts.ts";
+import { asLinks, type ContextPage, contextEntries, courseName, narrowTo, pairRename } from "../src/contexts.ts";
 
 const pages: ContextPage[] = [
 	{ path: "Waraqat.md", name: "Waraqat", aliases: ["waraqat"], category: "Book" },
@@ -53,4 +53,12 @@ test("recently used come first", () => {
 test("names and links", () => {
 	assert.equal(courseName("Waraqat", "Teacher"), "Waraqat · Teacher");
 	assert.deepEqual(asLinks({ topics: ["A"], people: [] }), { topics: ["[[A]]"] });
+});
+
+test("a pair named after its book and teacher follows them; one renamed by hand keeps its name", () => {
+	assert.equal(pairRename("Waraqat · Teacher", "Waraqat · Teacher", "Sharh al-Waraqat · Teacher"), "Sharh al-Waraqat · Teacher");
+	assert.equal(pairRename("Usool", "Waraqat · Teacher", "Sharh al-Waraqat · Teacher"), null);
+	assert.equal(pairRename("Waraqat · Teacher", "Waraqat · Teacher", "Waraqat · Teacher"), null);
+	assert.equal(pairRename("Waraqat · Teacher", undefined, "Sharh al-Waraqat · Teacher"), null);
+	assert.equal(pairRename("Waraqat · Teacher", "Waraqat · Teacher", null), null);
 });

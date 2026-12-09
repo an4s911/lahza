@@ -138,3 +138,11 @@ export function asLinks(properties: { topics: string[]; people: string[] }): Rec
 	for (const [key, names] of Object.entries(properties)) if (names.length) out[key] = names.map((n) => `[[${n}]]`);
 	return out;
 }
+
+/**
+ * A pair course's new name after its book or teacher changed, or null to keep its name.
+ * Only a pair still named after its book and teacher follows them; one renamed by hand keeps its name.
+ */
+export function pairRename(current: string, before: string | undefined, after: string | null): string | null {
+	return after && before && current === before && after !== before ? after : null;
+}
